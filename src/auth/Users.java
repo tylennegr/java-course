@@ -1,4 +1,6 @@
-package ru.tylennegr.finance;
+package auth;
+
+import db.Database;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;

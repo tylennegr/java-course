@@ -1,4 +1,6 @@
-package ru.tylennegr.finance;
+package investments;
+
+import db.Database;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -40,7 +42,7 @@ public final class Portfolio {
             statement.setString(3, name.trim());
             statement.setString(4, type);
             statement.executeUpdate();
-            return Catalog.generatedId(statement);
+            return Database.generatedId(statement);
         }
     }
 

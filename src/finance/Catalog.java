@@ -1,4 +1,6 @@
-package ru.tylennegr.finance;
+package finance;
+
+import db.Database;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -28,7 +30,7 @@ public final class Catalog {
             statement.setString(2, name.trim());
             statement.setBigDecimal(3, initialBalance);
             statement.executeUpdate();
-            return generatedId(statement);
+            return Database.generatedId(statement);
         }
     }
 
@@ -61,7 +63,7 @@ public final class Catalog {
             statement.setString(2, name.trim());
             statement.setString(3, normalizedKind);
             statement.executeUpdate();
-            return generatedId(statement);
+            return Database.generatedId(statement);
         }
     }
 
@@ -86,15 +88,6 @@ public final class Catalog {
             throw new IllegalArgumentException("Тип должен быть INCOME или EXPENSE");
         }
         return kind;
-    }
-
-    static long generatedId(PreparedStatement statement) throws SQLException {
-        try (ResultSet keys = statement.getGeneratedKeys()) {
-            if (keys.next()) {
-                return keys.getLong(1);
-            }
-        }
-        throw new SQLException("База данных не вернула идентификатор");
     }
 
     private static void requireName(String name) {

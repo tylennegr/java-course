@@ -1,4 +1,4 @@
-package ru.tylennegr.finance;
+package auth;
 
 import java.security.MessageDigest;
 import java.security.SecureRandom;

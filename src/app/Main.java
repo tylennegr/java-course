@@ -1,4 +1,11 @@
-package ru.tylennegr.finance;
+package app;
+
+import auth.Users;
+import db.Database;
+import finance.Catalog;
+import finance.Ledger;
+import investments.InvestmentPlans;
+import investments.Portfolio;
 
 import java.math.BigDecimal;
 import java.sql.Connection;

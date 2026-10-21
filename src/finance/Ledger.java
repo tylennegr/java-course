@@ -1,4 +1,6 @@
-package ru.tylennegr.finance;
+package finance;
+
+import db.Database;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -41,7 +43,7 @@ public final class Ledger {
             try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 bindEntry(statement, userId, accountId, categoryId, kind, amount, date, note);
                 statement.executeUpdate();
-                return Catalog.generatedId(statement);
+                return Database.generatedId(statement);
             }
         }
     }

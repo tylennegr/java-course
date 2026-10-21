@@ -1,4 +1,6 @@
-package ru.tylennegr.finance;
+package investments;
+
+import db.Database;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -55,7 +57,7 @@ public final class InvestmentPlans {
             statement.setBigDecimal(7, plan.nominal());
             statement.setBigDecimal(8, plan.real());
             statement.executeUpdate();
-            return Catalog.generatedId(statement);
+            return Database.generatedId(statement);
         }
     }
 
