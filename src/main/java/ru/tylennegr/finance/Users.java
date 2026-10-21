@@ -1,0 +1,51 @@
+package ru.tylennegr.finance;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Locale;
+
+public final class Users {
+    public long register(String email, String password) throws SQLException {
+        String normalized = normalizeEmail(email);
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Пароль должен содержать не менее 8 символов");
+        }
+        String sql = "INSERT INTO users(email, password_hash) VALUES (?, ?)";
+        try (Connection connection = Database.connect();
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, normalized);
+            statement.setString(2, Passwords.hash(password));
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getLong(1);
+                }
+            }
+        }
+        throw new SQLException("База данных не вернула идентификатор пользователя");
+    }
+
+    public long authenticate(String email, String password) throws SQLException {
+        String sql = "SELECT id, password_hash FROM users WHERE email = ?";
+        try (Connection connection = Database.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, normalizeEmail(email));
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next() && password != null && Passwords.matches(password, result.getString("password_hash"))) {
+                    return result.getLong("id");
+                }
+            }
+        }
+        throw new IllegalArgumentException("Неверная почта или пароль");
+    }
+
+    private String normalizeEmail(String email) {
+        if (email == null || !email.contains("@") || email.isBlank()) {
+            throw new IllegalArgumentException("Укажите корректную почту");
+        }
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+}
