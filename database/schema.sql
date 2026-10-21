@@ -37,8 +37,8 @@ CREATE TABLE IF NOT EXISTS finance_transactions (
     occurred_on DATE NOT NULL,
     note VARCHAR(500),
     CONSTRAINT fk_transactions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id),
-    CONSTRAINT fk_transactions_category FOREIGN KEY (category_id) REFERENCES categories(id),
+    CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
+    CONSTRAINT fk_transactions_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
     CONSTRAINT chk_transactions_amount CHECK (amount > 0),
     INDEX ix_transactions_user_date (user_id, occurred_on),
     INDEX ix_transactions_category_date (category_id, occurred_on)
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS budgets (
     month_start DATE NOT NULL,
     limit_amount DECIMAL(18, 2) NOT NULL,
     CONSTRAINT fk_budgets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_budgets_category FOREIGN KEY (category_id) REFERENCES categories(id),
+    CONSTRAINT fk_budgets_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
     CONSTRAINT uq_budgets_user_category_month UNIQUE (user_id, category_id, month_start),
     CONSTRAINT chk_budgets_limit CHECK (limit_amount > 0)
 );
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS positions (
     quantity DECIMAL(18, 6) NOT NULL,
     average_purchase_price DECIMAL(18, 4) NOT NULL,
     CONSTRAINT fk_positions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_positions_asset FOREIGN KEY (asset_id) REFERENCES assets(id),
+    CONSTRAINT fk_positions_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
     CONSTRAINT uq_positions_user_asset UNIQUE (user_id, asset_id),
     CONSTRAINT chk_positions_quantity CHECK (quantity > 0),
     CONSTRAINT chk_positions_price CHECK (average_purchase_price >= 0)
@@ -83,7 +83,7 @@ CREATE TABLE IF NOT EXISTS quotes (
     asset_id BIGINT NOT NULL,
     quoted_at DATETIME NOT NULL,
     price DECIMAL(18, 4) NOT NULL,
-    CONSTRAINT fk_quotes_asset FOREIGN KEY (asset_id) REFERENCES assets(id),
+    CONSTRAINT fk_quotes_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
     CONSTRAINT uq_quotes_asset_time UNIQUE (asset_id, quoted_at),
     CONSTRAINT chk_quotes_price CHECK (price >= 0)
 );
