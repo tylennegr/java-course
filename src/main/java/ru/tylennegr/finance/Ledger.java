@@ -28,6 +28,9 @@ public final class Ledger {
         }
     }
 
+    public record CategoryTotal(String category, String kind, BigDecimal amount) {
+    }
+
     public long addEntry(long userId, long accountId, long categoryId, String kind, BigDecimal amount,
                          LocalDate date, String note) throws SQLException {
         validateEntry(kind, amount, date);
@@ -112,6 +115,28 @@ public final class Ledger {
                 return new Totals(result.getBigDecimal("income"), result.getBigDecimal("expense"));
             }
         }
+    }
+
+    public List<CategoryTotal> totalsByCategory(long userId, LocalDate from, LocalDate to) throws SQLException {
+        requirePeriod(from, to);
+        String sql = "SELECT c.name, t.kind, SUM(t.amount) AS amount "
+                + "FROM finance_transactions t JOIN categories c ON c.id = t.category_id "
+                + "WHERE t.user_id = ? AND t.occurred_on BETWEEN ? AND ? "
+                + "GROUP BY c.id, c.name, t.kind ORDER BY t.kind, amount DESC";
+        List<CategoryTotal> totals = new ArrayList<>();
+        try (Connection connection = Database.connect();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, userId);
+            statement.setDate(2, Date.valueOf(from));
+            statement.setDate(3, Date.valueOf(to));
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    totals.add(new CategoryTotal(result.getString("name"), result.getString("kind"),
+                            result.getBigDecimal("amount")));
+                }
+            }
+        }
+        return totals;
     }
 
     public void setBudget(long userId, long categoryId, LocalDate monthStart, BigDecimal limit) throws SQLException {
