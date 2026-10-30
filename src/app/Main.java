@@ -1,7 +1,6 @@
 package app;
 
 import auth.Users;
-import db.Database;
 import finance.Accounts;
 import finance.Categories;
 import finance.Ledger;
@@ -9,9 +8,6 @@ import investments.InvestmentCalculator;
 import investments.Portfolio;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -67,7 +63,7 @@ public final class Main {
     private boolean handle(String command) throws SQLException {
         switch (command) {
             case "1" -> System.out.println("Счёт № " + accounts.addAccount(userId,
-                    read("Название"), decimal("Начальный остаток")));
+                    read("Название"), decimal("Начальный баланс")));
             case "2" -> accounts.accounts(userId).forEach(System.out::println);
             case "3" -> System.out.println("Категория № " + categories.addCategory(userId,
                     read("Название"), read("Тип INCOME/EXPENSE")));
@@ -109,7 +105,6 @@ public final class Main {
                 System.out.println(portfolio.summary(userId));
             }
             case "18" -> calculatePlan();
-            case "20" -> showMetadata();
             case "0" -> {
                 userId = 0;
                 System.out.println("Выход из учётной записи");
@@ -174,26 +169,13 @@ public final class Main {
         ledger.totalsByCategory(userId, from, to).forEach(System.out::println);
     }
 
-    private void showMetadata() throws SQLException {
-        try (Connection connection = Database.connect()) {
-            DatabaseMetaData metadata = connection.getMetaData();
-            System.out.println(metadata.getDatabaseProductName() + " " + metadata.getDatabaseProductVersion());
-            System.out.println("Драйвер: " + metadata.getDriverName());
-            try (ResultSet tables = metadata.getTables(connection.getCatalog(), null, "%", new String[]{"TABLE"})) {
-                while (tables.next()) {
-                    System.out.println(tables.getString("TABLE_NAME"));
-                }
-            }
-        }
-    }
-
     private void printMenu() {
         System.out.println("1 Новый счёт | 2 Счета | 3 Новая категория | 4 Категории");
         System.out.println("5 Новая операция | 6 Операции | 7 Изменить операцию | 8 Удалить операцию");
         System.out.println("9 Установить бюджет | 10 Бюджеты | 11 Статистика");
         System.out.println("12 Новый актив | 13 Активы | 14 Сохранить позицию | 15 Удалить позицию");
         System.out.println("16 Сохранить котировку | 17 Портфель | 18 Рассчитать план");
-        System.out.println("20 Метаданные БД | 0 Сменить пользователя | q Выход");
+        System.out.println("0 Сменить пользователя | q Выход");
     }
 
     private String read(String label) {
