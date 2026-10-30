@@ -41,7 +41,13 @@ public final class Ledger {
         try (Connection connection = Database.connect()) {
             validateRelations(connection, userId, accountId, categoryId, kind);
             try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-                bindEntry(statement, userId, accountId, categoryId, kind, amount, date, note);
+                statement.setLong(1, userId);
+                statement.setLong(2, accountId);
+                statement.setLong(3, categoryId);
+                statement.setString(4, kind);
+                statement.setBigDecimal(5, amount);
+                statement.setDate(6, Date.valueOf(date));
+                statement.setString(7, note);
                 statement.executeUpdate();
                 return Database.generatedId(statement);
             }
@@ -141,9 +147,9 @@ public final class Ledger {
         return totals;
     }
 
-    public void setBudget(long userId, long categoryId, LocalDate monthStart, BigDecimal limit) throws SQLException {
-        if (monthStart == null || monthStart.getDayOfMonth() != 1 || limit == null || limit.signum() <= 0) {
-            throw new IllegalArgumentException("Укажите первый день месяца и положительный лимит");
+    public void setBudget(long userId, long categoryId, BigDecimal limit) throws SQLException {
+        if (limit == null || limit.signum() <= 0) {
+            throw new IllegalArgumentException("Укажите положительный лимит");
         }
         String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount)";
@@ -152,7 +158,7 @@ public final class Ledger {
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setLong(1, userId);
                 statement.setLong(2, categoryId);
-                statement.setDate(3, Date.valueOf(monthStart));
+                statement.setDate(3, Date.valueOf(LocalDate.now()));
                 statement.setBigDecimal(4, limit);
                 statement.executeUpdate();
             }
@@ -169,7 +175,7 @@ public final class Ledger {
                 + "AND t.kind = 'EXPENSE' AND t.occurred_on >= ? AND t.occurred_on < ? "
                 + "WHERE b.user_id = ? AND b.month_start = ("
                 + "SELECT MAX(b2.month_start) FROM budgets b2 "
-                + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start <= ?) "
+                + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start < ?) "
                 + "GROUP BY b.category_id, c.name, b.limit_amount ORDER BY c.name";
         List<BudgetStatus> budgets = new ArrayList<>();
         try (Connection connection = Database.connect();
@@ -177,7 +183,7 @@ public final class Ledger {
             statement.setDate(1, Date.valueOf(monthStart));
             statement.setDate(2, Date.valueOf(monthStart.plusMonths(1)));
             statement.setLong(3, userId);
-            statement.setDate(4, Date.valueOf(monthStart));
+            statement.setDate(4, Date.valueOf(monthStart.plusMonths(1)));
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     budgets.add(new BudgetStatus(result.getLong("category_id"), result.getString("name"),
@@ -216,17 +222,6 @@ public final class Ledger {
                 }
             }
         }
-    }
-
-    private void bindEntry(PreparedStatement statement, long userId, long accountId, long categoryId,
-                           String kind, BigDecimal amount, LocalDate date, String note) throws SQLException {
-        statement.setLong(1, userId);
-        statement.setLong(2, accountId);
-        statement.setLong(3, categoryId);
-        statement.setString(4, kind);
-        statement.setBigDecimal(5, amount);
-        statement.setDate(6, Date.valueOf(date));
-        statement.setString(7, note);
     }
 
     private void validateEntry(String kind, BigDecimal amount, LocalDate date) {

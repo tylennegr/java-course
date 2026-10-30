@@ -82,7 +82,7 @@ public final class Main {
             }
             case "9" -> {
                 ledger.setBudget(userId, number("Номер категории расходов"),
-                        budgetMonth("С какого месяца действует бюджет"), decimal("Лимит"));
+                        decimal("Лимит"));
                 System.out.println("Бюджет сохранён");
             }
             case "10" -> showBudgets();
