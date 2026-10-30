@@ -8,8 +8,12 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class Users {
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+            "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+
     public long register(String email, String password) throws SQLException {
         String normalized = normalizeEmail(email);
         if (password == null || password.length() < 8) {
@@ -45,9 +49,13 @@ public final class Users {
     }
 
     private String normalizeEmail(String email) {
-        if (email == null || !email.contains("@") || email.isBlank()) {
+        if (email == null) {
             throw new IllegalArgumentException("Укажите корректную почту");
         }
-        return email.trim().toLowerCase(Locale.ROOT);
+        String normalized = email.trim().toLowerCase(Locale.ROOT);
+        if (!EMAIL_PATTERN.matcher(normalized).matches()) {
+            throw new IllegalArgumentException("Укажите корректную почту");
+        }
+        return normalized;
     }
 }

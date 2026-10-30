@@ -230,7 +230,7 @@ public final class Ledger {
     }
 
     private void validateEntry(String kind, BigDecimal amount, LocalDate date) {
-        Catalog.requireKind(kind);
+        Categories.requireKind(kind);
         if (amount == null || amount.signum() <= 0 || date == null) {
             throw new IllegalArgumentException("Укажите положительную сумму и дату");
         }

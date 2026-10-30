@@ -2,7 +2,8 @@ package app;
 
 import auth.Users;
 import db.Database;
-import finance.Catalog;
+import finance.Accounts;
+import finance.Categories;
 import finance.Ledger;
 import investments.InvestmentPlans;
 import investments.Portfolio;
@@ -21,7 +22,8 @@ import java.util.Scanner;
 public final class Main {
     private final Scanner input = new Scanner(System.in);
     private final Users users = new Users();
-    private final Catalog catalog = new Catalog();
+    private final Accounts accounts = new Accounts();
+    private final Categories categories = new Categories();
     private final Ledger ledger = new Ledger();
     private final Portfolio portfolio = new Portfolio();
     private final InvestmentPlans plans = new InvestmentPlans();
@@ -64,12 +66,12 @@ public final class Main {
 
     private boolean handle(String command) throws SQLException {
         switch (command) {
-            case "1" -> System.out.println("Счёт № " + catalog.addAccount(userId,
+            case "1" -> System.out.println("Счёт № " + accounts.addAccount(userId,
                     read("Название"), decimal("Начальный остаток")));
-            case "2" -> catalog.accounts(userId).forEach(System.out::println);
-            case "3" -> System.out.println("Категория № " + catalog.addCategory(userId,
+            case "2" -> accounts.accounts(userId).forEach(System.out::println);
+            case "3" -> System.out.println("Категория № " + categories.addCategory(userId,
                     read("Название"), read("Тип INCOME/EXPENSE")));
-            case "4" -> catalog.categories(userId).forEach(System.out::println);
+            case "4" -> categories.categories(userId).forEach(System.out::println);
             case "5" -> addEntry();
             case "6" -> ledger.entries(userId, date("С даты YYYY-MM-DD"), date("По дату YYYY-MM-DD"))
                     .forEach(System.out::println);
