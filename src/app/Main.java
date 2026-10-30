@@ -107,7 +107,6 @@ public final class Main {
                 System.out.println(portfolio.summary(userId));
             }
             case "18" -> calculatePlan();
-            case "19" -> plans.plans(userId).forEach(System.out::println);
             case "20" -> showMetadata();
             case "0" -> {
                 userId = 0;
@@ -144,13 +143,12 @@ public final class Main {
         System.out.println("Операция изменена");
     }
 
-    private void calculatePlan() throws SQLException {
+    private void calculatePlan() {
         InvestmentPlans.Plan plan = plans.calculate(decimal("Начальный капитал"),
                 decimal("Ежемесячное пополнение"), Math.toIntExact(number("Срок в месяцах")),
                 decimal("Годовая доходность, %"), decimal("Годовая инфляция, %"));
         System.out.println("Номинальная сумма: " + plan.nominal());
         System.out.println("С учётом инфляции: " + plan.real());
-        System.out.println("План № " + plans.save(userId, plan));
     }
 
     private void showStatistics() throws SQLException {
@@ -180,7 +178,7 @@ public final class Main {
         System.out.println("5 Новая операция | 6 Операции | 7 Изменить операцию | 8 Удалить операцию");
         System.out.println("9 Установить бюджет | 10 Бюджеты | 11 Статистика");
         System.out.println("12 Новый актив | 13 Активы | 14 Сохранить позицию | 15 Удалить позицию");
-        System.out.println("16 Сохранить котировку | 17 Портфель | 18 Рассчитать план | 19 Планы");
+        System.out.println("16 Сохранить котировку | 17 Портфель | 18 Рассчитать план");
         System.out.println("20 Метаданные БД | 0 Сменить пользователя | q Выход");
     }
 

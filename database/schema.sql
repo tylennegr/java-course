@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS finance_transactions (
     note VARCHAR(500),
     CONSTRAINT fk_transactions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_transactions_account FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE,
-    CONSTRAINT fk_transactions_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+    CONSTRAINT fk_transactions_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
     CONSTRAINT chk_transactions_amount CHECK (amount > 0),
     INDEX ix_transactions_user_date (user_id, occurred_on),
     INDEX ix_transactions_category_date (category_id, occurred_on)
@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS positions (
     asset_id BIGINT NOT NULL,
     quantity DECIMAL(18, 6) NOT NULL,
     average_purchase_price DECIMAL(18, 4) NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_positions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_positions_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
     CONSTRAINT uq_positions_user_asset UNIQUE (user_id, asset_id),
@@ -86,21 +87,4 @@ CREATE TABLE IF NOT EXISTS quotes (
     CONSTRAINT fk_quotes_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
     CONSTRAINT uq_quotes_asset_time UNIQUE (asset_id, quoted_at),
     CONSTRAINT chk_quotes_price CHECK (price >= 0)
-);
-
-CREATE TABLE IF NOT EXISTS investment_plans (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id BIGINT NOT NULL,
-    initial_capital DECIMAL(18, 2) NOT NULL,
-    monthly_contribution DECIMAL(18, 2) NOT NULL,
-    months INT NOT NULL,
-    annual_return_rate DECIMAL(8, 4) NOT NULL,
-    annual_inflation_rate DECIMAL(8, 4) NOT NULL,
-    nominal_result DECIMAL(18, 2) NOT NULL,
-    real_result DECIMAL(18, 2) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_plans_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT chk_plans_capital CHECK (initial_capital >= 0),
-    CONSTRAINT chk_plans_contribution CHECK (monthly_contribution >= 0),
-    CONSTRAINT chk_plans_months CHECK (months > 0)
 );
