@@ -166,15 +166,18 @@ public final class Ledger {
         String sql = "SELECT b.category_id, c.name, b.limit_amount, COALESCE(SUM(t.amount), 0) AS spent "
                 + "FROM budgets b JOIN categories c ON c.id = b.category_id "
                 + "LEFT JOIN finance_transactions t ON t.category_id = b.category_id AND t.user_id = b.user_id "
-                + "AND t.kind = 'EXPENSE' AND t.occurred_on >= b.month_start "
-                + "AND t.occurred_on < DATE_ADD(b.month_start, INTERVAL 1 MONTH) "
-                + "WHERE b.user_id = ? AND b.month_start = ? "
+                + "AND t.kind = 'EXPENSE' AND t.occurred_on >= ? AND t.occurred_on < ? "
+                + "WHERE b.user_id = ? AND b.month_start = ("
+                + "SELECT MAX(b2.month_start) FROM budgets b2 "
+                + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start <= ?) "
                 + "GROUP BY b.category_id, c.name, b.limit_amount ORDER BY c.name";
         List<BudgetStatus> budgets = new ArrayList<>();
         try (Connection connection = Database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, userId);
-            statement.setDate(2, Date.valueOf(monthStart));
+            statement.setDate(1, Date.valueOf(monthStart));
+            statement.setDate(2, Date.valueOf(monthStart.plusMonths(1)));
+            statement.setLong(3, userId);
+            statement.setDate(4, Date.valueOf(monthStart));
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     budgets.add(new BudgetStatus(result.getLong("category_id"), result.getString("name"),

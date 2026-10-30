@@ -15,6 +15,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.DateTimeException;
+import java.time.YearMonth;
 import java.util.Scanner;
 
 public final class Main {
@@ -79,11 +80,10 @@ public final class Main {
             }
             case "9" -> {
                 ledger.setBudget(userId, number("Номер категории расходов"),
-                        date("Первый день месяца YYYY-MM-01"), decimal("Лимит"));
+                        budgetMonth("С какого месяца действует бюджет"), decimal("Лимит"));
                 System.out.println("Бюджет сохранён");
             }
-            case "10" -> ledger.budgets(userId, date("Первый день месяца YYYY-MM-01"))
-                    .forEach(System.out::println);
+            case "10" -> showBudgets();
             case "11" -> showStatistics();
             case "12" -> System.out.println("Актив № " + portfolio.addAsset(read("Тикер"),
                     read("Режим торгов"), read("Название"), read("Тип STOCK/BOND/FUND")));
@@ -151,6 +151,18 @@ public final class Main {
         System.out.println("С учётом инфляции: " + plan.real());
     }
 
+    private void showBudgets() throws SQLException {
+        LocalDate month = budgetMonth("За какой месяц показать бюджет");
+        System.out.println("Бюджеты за " + YearMonth.from(month));
+        for (Ledger.BudgetStatus budget : ledger.budgets(userId, month)) {
+            String status = budget.spent().compareTo(budget.limit()) <= 0
+                    ? "в пределах лимита" : "лимит превышен";
+            System.out.println(budget.category() + ": лимит " + budget.limit()
+                    + ", потрачено " + budget.spent() + ", остаток " + budget.remaining()
+                    + " — " + status);
+        }
+    }
+
     private void showStatistics() throws SQLException {
         LocalDate from = date("С даты YYYY-MM-DD");
         LocalDate to = date("По дату YYYY-MM-DD");
@@ -204,5 +216,10 @@ public final class Main {
 
     private LocalDate date(String label) {
         return LocalDate.parse(read(label));
+    }
+
+    private LocalDate budgetMonth(String label) {
+        String value = read(label + " YYYY-MM (пусто — текущий)");
+        return (value.isBlank() ? YearMonth.now() : YearMonth.parse(value)).atDay(1);
     }
 }
