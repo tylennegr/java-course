@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
-public final class InvestmentPlans {
+public final class InvestmentCalculator {
     private static final MathContext PRECISION = new MathContext(20, RoundingMode.HALF_UP);
 
     public record Plan(BigDecimal nominal, BigDecimal real) {
@@ -13,11 +13,7 @@ public final class InvestmentPlans {
     public Plan calculate(BigDecimal capital, BigDecimal contribution, int months,
                           BigDecimal returnRate, BigDecimal inflationRate) {
         if (capital == null || contribution == null || returnRate == null || inflationRate == null
-                || capital.signum() < 0 || contribution.signum() < 0 || months < 1 || months > 1200
-                || returnRate.compareTo(BigDecimal.valueOf(-100)) <= 0
-                || inflationRate.compareTo(BigDecimal.valueOf(-100)) <= 0
-                || returnRate.compareTo(BigDecimal.valueOf(100)) > 0
-                || inflationRate.compareTo(BigDecimal.valueOf(100)) > 0) {
+                || capital.signum() < 0 || contribution.signum() < 0 || months < 1) {
             throw new IllegalArgumentException("Проверьте суммы, срок и годовые ставки в процентах");
         }
         BigDecimal monthlyReturn = BigDecimal.ONE.add(returnRate.divide(BigDecimal.valueOf(1200), PRECISION));

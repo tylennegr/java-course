@@ -5,7 +5,7 @@ import db.Database;
 import finance.Accounts;
 import finance.Categories;
 import finance.Ledger;
-import investments.InvestmentPlans;
+import investments.InvestmentCalculator;
 import investments.Portfolio;
 
 import java.math.BigDecimal;
@@ -26,7 +26,7 @@ public final class Main {
     private final Categories categories = new Categories();
     private final Ledger ledger = new Ledger();
     private final Portfolio portfolio = new Portfolio();
-    private final InvestmentPlans plans = new InvestmentPlans();
+    private final InvestmentCalculator calculator = new InvestmentCalculator();
     private long userId;
 
     public static void main(String[] args) {
@@ -89,7 +89,7 @@ public final class Main {
             case "11" -> showStatistics();
             case "12" -> System.out.println("Актив № " + portfolio.addAsset(read("Тикер"),
                     read("Режим торгов"), read("Название"), read("Тип STOCK/BOND/FUND")));
-            case "13" -> portfolio.assets().forEach(System.out::println);
+            case "13" -> portfolio.assets(userId).forEach(System.out::println);
             case "14" -> {
                 portfolio.setPosition(userId, number("Номер актива"), decimal("Количество"),
                         decimal("Средняя цена покупки"));
@@ -146,7 +146,7 @@ public final class Main {
     }
 
     private void calculatePlan() {
-        InvestmentPlans.Plan plan = plans.calculate(decimal("Начальный капитал"),
+        InvestmentCalculator.Plan plan = calculator.calculate(decimal("Начальный капитал"),
                 decimal("Ежемесячное пополнение"), Math.toIntExact(number("Срок в месяцах")),
                 decimal("Годовая доходность, %"), decimal("Годовая инфляция, %"));
         System.out.println("Номинальная сумма: " + plan.nominal());

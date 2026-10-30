@@ -46,15 +46,19 @@ public final class Portfolio {
         }
     }
 
-    public List<Asset> assets() throws SQLException {
-        String sql = "SELECT id, ticker, board, name, asset_type FROM assets ORDER BY ticker, board";
+    public List<Asset> assets(long userId) throws SQLException {
+        String sql = "SELECT a.id, a.ticker, a.board, a.name, a.asset_type "
+                + "FROM assets a JOIN positions p ON p.asset_id = a.id "
+                + "WHERE p.user_id = ? ORDER BY a.ticker, a.board";
         List<Asset> assets = new ArrayList<>();
         try (Connection connection = Database.connect();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
-            while (result.next()) {
-                assets.add(new Asset(result.getLong("id"), result.getString("ticker"),
-                        result.getString("board"), result.getString("name"), result.getString("asset_type")));
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    assets.add(new Asset(result.getLong("id"), result.getString("ticker"),
+                            result.getString("board"), result.getString("name"), result.getString("asset_type")));
+                }
             }
         }
         return assets;
