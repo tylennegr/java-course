@@ -12,6 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Accounts {
+    private final Database database;
+
+    public Accounts(Database database) {
+        this.database = database;
+    }
+
     public record Account(long id, String name, BigDecimal balance) {
     }
 
@@ -21,13 +27,13 @@ public final class Accounts {
             throw new IllegalArgumentException("Укажите начальный остаток");
         }
         String sql = "INSERT INTO accounts(user_id, name, initial_balance) VALUES (?, ?, ?)";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setLong(1, userId);
             statement.setString(2, name.trim());
             statement.setBigDecimal(3, initialBalance);
             statement.executeUpdate();
-            return Database.generatedId(statement);
+            return database.generatedId(statement);
         }
     }
 
@@ -37,7 +43,7 @@ public final class Accounts {
                 + "FROM accounts a LEFT JOIN finance_transactions t ON t.account_id = a.id "
                 + "WHERE a.user_id = ? GROUP BY a.id, a.name, a.initial_balance ORDER BY a.id";
         List<Account> accounts = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             try (ResultSet result = statement.executeQuery()) {
@@ -50,7 +56,7 @@ public final class Accounts {
         return accounts;
     }
 
-    private static void requireName(String name) {
+    private void requireName(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Название не может быть пустым");
         }

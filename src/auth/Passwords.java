@@ -10,10 +10,10 @@ public final class Passwords {
     private static final int ITERATIONS = 120_000;
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private Passwords() {
+    public Passwords() {
     }
 
-    public static String hash(String password) {
+    public String hash(String password) {
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
         byte[] value = derive(password, salt, ITERATIONS);
@@ -21,7 +21,7 @@ public final class Passwords {
                 + Base64.getEncoder().encodeToString(value);
     }
 
-    public static boolean matches(String password, String stored) {
+    public boolean matches(String password, String stored) {
         try {
             String[] parts = stored.split(":", 3);
             int iterations = Integer.parseInt(parts[0]);
@@ -33,7 +33,7 @@ public final class Passwords {
         }
     }
 
-    private static byte[] derive(String password, byte[] salt, int iterations) {
+    private byte[] derive(String password, byte[] salt, int iterations) {
         char[] chars = password.toCharArray();
         PBEKeySpec spec = new PBEKeySpec(chars, salt, iterations, 256);
         try {

@@ -14,6 +14,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Ledger {
+    private final Database database;
+    private final Categories categories;
+
+    public Ledger(Database database, Categories categories) {
+        this.database = database;
+        this.categories = categories;
+    }
+
     public record Entry(long id, long accountId, long categoryId, String kind, BigDecimal amount,
                         LocalDate date, String note) {
     }
@@ -38,7 +46,7 @@ public final class Ledger {
         validateEntry(kind, amount, date);
         String sql = "INSERT INTO finance_transactions(user_id, account_id, category_id, kind, amount, occurred_on, note) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection connection = Database.connect()) {
+        try (Connection connection = database.connect()) {
             validateRelations(connection, userId, accountId, categoryId, kind);
             try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 statement.setLong(1, userId);
@@ -49,7 +57,7 @@ public final class Ledger {
                 statement.setDate(6, Date.valueOf(date));
                 statement.setString(7, note);
                 statement.executeUpdate();
-                return Database.generatedId(statement);
+                return database.generatedId(statement);
             }
         }
     }
@@ -59,7 +67,7 @@ public final class Ledger {
         validateEntry(kind, amount, date);
         String sql = "UPDATE finance_transactions SET account_id = ?, category_id = ?, kind = ?, amount = ?, "
                 + "occurred_on = ?, note = ? WHERE id = ? AND user_id = ?";
-        try (Connection connection = Database.connect()) {
+        try (Connection connection = database.connect()) {
             validateRelations(connection, userId, accountId, categoryId, kind);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setLong(1, accountId);
@@ -77,7 +85,7 @@ public final class Ledger {
 
     public void deleteEntry(long userId, long entryId) throws SQLException {
         String sql = "DELETE FROM finance_transactions WHERE id = ? AND user_id = ?";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, entryId);
             statement.setLong(2, userId);
@@ -91,7 +99,7 @@ public final class Ledger {
                 + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ? "
                 + "ORDER BY occurred_on, id";
         List<Entry> entries = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setDate(2, Date.valueOf(from));
@@ -113,7 +121,7 @@ public final class Ledger {
         String sql = "SELECT COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amount ELSE 0 END), 0) AS income, "
                 + "COALESCE(SUM(CASE WHEN kind = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense "
                 + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ?";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setDate(2, Date.valueOf(from));
@@ -132,7 +140,7 @@ public final class Ledger {
                 + "WHERE t.user_id = ? AND t.occurred_on BETWEEN ? AND ? "
                 + "GROUP BY c.id, c.name, t.kind ORDER BY t.kind, amount DESC";
         List<CategoryTotal> totals = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setDate(2, Date.valueOf(from));
@@ -153,7 +161,7 @@ public final class Ledger {
         }
         String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount)";
-        try (Connection connection = Database.connect()) {
+        try (Connection connection = database.connect()) {
             validateCategory(connection, userId, categoryId, "EXPENSE");
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setLong(1, userId);
@@ -178,7 +186,7 @@ public final class Ledger {
                 + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start < ?) "
                 + "GROUP BY b.category_id, c.name, b.limit_amount ORDER BY c.name";
         List<BudgetStatus> budgets = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setDate(1, Date.valueOf(monthStart));
             statement.setDate(2, Date.valueOf(monthStart.plusMonths(1)));
@@ -225,7 +233,7 @@ public final class Ledger {
     }
 
     private void validateEntry(String kind, BigDecimal amount, LocalDate date) {
-        Categories.requireKind(kind);
+        categories.requireKind(kind);
         if (amount == null || amount.signum() <= 0 || date == null) {
             throw new IllegalArgumentException("Укажите положительную сумму и дату");
         }

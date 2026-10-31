@@ -1,6 +1,8 @@
 package app;
 
+import auth.Passwords;
 import auth.Users;
+import db.Database;
 import finance.Accounts;
 import finance.Categories;
 import finance.Ledger;
@@ -17,11 +19,13 @@ import java.util.Scanner;
 
 public final class Main {
     private final Scanner input = new Scanner(System.in);
-    private final Users users = new Users();
-    private final Accounts accounts = new Accounts();
-    private final Categories categories = new Categories();
-    private final Ledger ledger = new Ledger();
-    private final Portfolio portfolio = new Portfolio();
+    private final Database database = new Database();
+    private final Passwords passwords = new Passwords();
+    private final Users users = new Users(database, passwords);
+    private final Accounts accounts = new Accounts(database);
+    private final Categories categories = new Categories(database);
+    private final Ledger ledger = new Ledger(database, categories);
+    private final Portfolio portfolio = new Portfolio(database);
     private final InvestmentCalculator calculator = new InvestmentCalculator();
     private long userId;
 

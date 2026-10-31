@@ -14,6 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Portfolio {
+    private final Database database;
+
+    public Portfolio(Database database) {
+        this.database = database;
+    }
+
     public record Asset(long id, String ticker, String board, String name, String type) {
     }
 
@@ -35,14 +41,14 @@ public final class Portfolio {
             throw new IllegalArgumentException("Тип актива должен быть STOCK, BOND или FUND");
         }
         String sql = "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?)";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, ticker.trim().toUpperCase());
             statement.setString(2, board.trim().toUpperCase());
             statement.setString(3, name.trim());
             statement.setString(4, type);
             statement.executeUpdate();
-            return Database.generatedId(statement);
+            return database.generatedId(statement);
         }
     }
 
@@ -51,7 +57,7 @@ public final class Portfolio {
                 + "FROM assets a JOIN positions p ON p.asset_id = a.id "
                 + "WHERE p.user_id = ? ORDER BY a.ticker, a.board";
         List<Asset> assets = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             try (ResultSet result = statement.executeQuery()) {
@@ -71,7 +77,7 @@ public final class Portfolio {
         }
         String sql = "INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), average_purchase_price = VALUES(average_purchase_price)";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setLong(2, assetId);
@@ -83,7 +89,7 @@ public final class Portfolio {
 
     public void deletePosition(long userId, long assetId) throws SQLException {
         String sql = "DELETE FROM positions WHERE user_id = ? AND asset_id = ?";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             statement.setLong(2, assetId);
@@ -99,7 +105,7 @@ public final class Portfolio {
         }
         String sql = "INSERT INTO quotes(asset_id, quoted_at, price) VALUES (?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE price = VALUES(price)";
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, assetId);
             statement.setTimestamp(2, Timestamp.valueOf(quotedAt));
@@ -115,7 +121,7 @@ public final class Portfolio {
                 + "WHERE q2.asset_id = p.asset_id ORDER BY q2.quoted_at DESC LIMIT 1) "
                 + "WHERE p.user_id = ? ORDER BY a.ticker";
         List<Position> positions = new ArrayList<>();
-        try (Connection connection = Database.connect();
+        try (Connection connection = database.connect();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, userId);
             try (ResultSet result = statement.executeQuery()) {
