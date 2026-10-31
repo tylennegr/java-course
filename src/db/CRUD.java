@@ -19,7 +19,7 @@ public final class CRUD {
     public <T> List<T> select(Connection connection, String sql, RowMapper<T> mapper,
                               Object... parameters) throws SQLException {
         List<T> rows = new ArrayList<>();
-        try (PreparedStatement statement = prepare(connection, sql, parameters);
+        try (PreparedStatement statement = prepare(connection, sql, false, parameters);
              ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 rows.add(mapper.map(result));
@@ -29,7 +29,7 @@ public final class CRUD {
     }
 
     public int update(Connection connection, String sql, Object... parameters) throws SQLException {
-        try (PreparedStatement statement = prepare(connection, sql, parameters)) {
+        try (PreparedStatement statement = prepare(connection, sql, false, parameters)) {
             return statement.executeUpdate();
         }
     }
@@ -39,8 +39,7 @@ public final class CRUD {
     }
 
     public long insert(Connection connection, String sql, Object... parameters) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            bind(statement, parameters);
+        try (PreparedStatement statement = prepare(connection, sql, true, parameters)) {
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -51,8 +50,11 @@ public final class CRUD {
         }
     }
 
-    private PreparedStatement prepare(Connection connection, String sql, Object... parameters) throws SQLException {
-        PreparedStatement statement = connection.prepareStatement(sql);
+    private PreparedStatement prepare(Connection connection, String sql, boolean returnGeneratedKeys,
+                                      Object... parameters) throws SQLException {
+        PreparedStatement statement = returnGeneratedKeys
+                ? connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)
+                : connection.prepareStatement(sql);
         try {
             bind(statement, parameters);
             return statement;
