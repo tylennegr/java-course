@@ -2,8 +2,6 @@ package db;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 
 public final class Database {
@@ -17,12 +15,4 @@ public final class Database {
         return DriverManager.getConnection(url, user, password);
     }
 
-    public long generatedId(PreparedStatement statement) throws SQLException {
-        try (ResultSet keys = statement.getGeneratedKeys()) {
-            if (keys.next()) {
-                return keys.getLong(1);
-            }
-        }
-        throw new SQLException("База данных не вернула идентификатор");
-    }
 }

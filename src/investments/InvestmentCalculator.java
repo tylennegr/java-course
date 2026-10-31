@@ -1,14 +1,13 @@
 package investments;
 
+import model.Plan;
+
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
 public final class InvestmentCalculator {
     private static final MathContext PRECISION = new MathContext(20, RoundingMode.HALF_UP);
-
-    public record Plan(BigDecimal nominal, BigDecimal real) {
-    }
 
     public Plan calculate(BigDecimal capital, BigDecimal contribution, int months,
                           BigDecimal returnRate, BigDecimal inflationRate) {

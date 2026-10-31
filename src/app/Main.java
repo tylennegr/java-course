@@ -3,11 +3,15 @@ package app;
 import auth.Passwords;
 import auth.Users;
 import db.Database;
-import finance.Accounts;
-import finance.Categories;
-import finance.Ledger;
 import investments.InvestmentCalculator;
-import investments.Portfolio;
+import model.BudgetStatus;
+import model.Plan;
+import model.Totals;
+import service.AccountService;
+import service.BudgetService;
+import service.CategoryService;
+import service.LedgerService;
+import service.PortfolioService;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -22,10 +26,11 @@ public final class Main {
     private final Database database = new Database();
     private final Passwords passwords = new Passwords();
     private final Users users = new Users(database, passwords);
-    private final Accounts accounts = new Accounts(database);
-    private final Categories categories = new Categories(database);
-    private final Ledger ledger = new Ledger(database, categories);
-    private final Portfolio portfolio = new Portfolio(database);
+    private final AccountService accounts = new AccountService();
+    private final CategoryService categories = new CategoryService();
+    private final LedgerService ledger = new LedgerService();
+    private final BudgetService budgets = new BudgetService();
+    private final PortfolioService portfolio = new PortfolioService();
     private final InvestmentCalculator calculator = new InvestmentCalculator();
     private long userId;
 
@@ -68,12 +73,12 @@ public final class Main {
         switch (command) {
             case "1" -> System.out.println("Счёт № " + accounts.addAccount(userId,
                     read("Название"), decimal("Начальный баланс")));
-            case "2" -> accounts.accounts(userId).forEach(System.out::println);
+            case "2" -> accounts.getAccounts(userId).forEach(System.out::println);
             case "3" -> System.out.println("Категория № " + categories.addCategory(userId,
                     read("Название"), read("Тип INCOME/EXPENSE")));
-            case "4" -> categories.categories(userId).forEach(System.out::println);
+            case "4" -> categories.getCategories(userId).forEach(System.out::println);
             case "5" -> addEntry();
-            case "6" -> ledger.entries(userId, date("С даты YYYY-MM-DD"), date("По дату YYYY-MM-DD"))
+            case "6" -> ledger.getEntries(userId, date("С даты YYYY-MM-DD"), date("По дату YYYY-MM-DD"))
                     .forEach(System.out::println);
             case "7" -> editEntry();
             case "8" -> {
@@ -81,7 +86,7 @@ public final class Main {
                 System.out.println("Операция удалена");
             }
             case "9" -> {
-                ledger.setBudget(userId, number("Номер категории расходов"),
+                budgets.setBudget(userId, number("Номер категории расходов"),
                         decimal("Лимит"));
                 System.out.println("Бюджет сохранён");
             }
@@ -89,7 +94,7 @@ public final class Main {
             case "11" -> showStatistics();
             case "12" -> System.out.println("Актив № " + portfolio.addAsset(read("Тикер"),
                     read("Режим торгов"), read("Название"), read("Тип STOCK/BOND/FUND")));
-            case "13" -> portfolio.assets(userId).forEach(System.out::println);
+            case "13" -> portfolio.getAssets(userId).forEach(System.out::println);
             case "14" -> {
                 portfolio.setPosition(userId, number("Номер актива"), decimal("Количество"),
                         decimal("Средняя цена покупки"));
@@ -105,8 +110,8 @@ public final class Main {
                 System.out.println("Котировка сохранена");
             }
             case "17" -> {
-                portfolio.positions(userId).forEach(System.out::println);
-                System.out.println(portfolio.summary(userId));
+                portfolio.getPositions(userId).forEach(System.out::println);
+                System.out.println(portfolio.getSummary(userId));
             }
             case "18" -> calculatePlan();
             case "0" -> {
@@ -145,21 +150,21 @@ public final class Main {
     }
 
     private void calculatePlan() {
-        InvestmentCalculator.Plan plan = calculator.calculate(decimal("Начальный капитал"),
+        Plan plan = calculator.calculate(decimal("Начальный капитал"),
                 decimal("Ежемесячное пополнение"), Math.toIntExact(number("Срок в месяцах")),
                 decimal("Годовая доходность, %"), decimal("Годовая инфляция, %"));
-        System.out.println("Номинальная сумма: " + plan.nominal());
-        System.out.println("С учётом инфляции: " + plan.real());
+        System.out.println("Номинальная сумма: " + plan.getNominal());
+        System.out.println("С учётом инфляции: " + plan.getReal());
     }
 
     private void showBudgets() throws SQLException {
         LocalDate month = budgetMonth("За какой месяц показать бюджет");
         System.out.println("Бюджеты за " + YearMonth.from(month));
-        for (Ledger.BudgetStatus budget : ledger.budgets(userId, month)) {
-            String status = budget.spent().compareTo(budget.limit()) <= 0
+        for (BudgetStatus budget : budgets.getBudgets(userId, month)) {
+            String status = budget.getSpent().compareTo(budget.getLimit()) <= 0
                     ? "в пределах лимита" : "лимит превышен";
-            System.out.println(budget.category() + ": лимит " + budget.limit()
-                    + ", потрачено " + budget.spent() + ", остаток " + budget.remaining()
+            System.out.println(budget.getCategory() + ": лимит " + budget.getLimit()
+                    + ", потрачено " + budget.getSpent() + ", остаток " + budget.remaining()
                     + " — " + status);
         }
     }
@@ -167,10 +172,10 @@ public final class Main {
     private void showStatistics() throws SQLException {
         LocalDate from = date("С даты YYYY-MM-DD");
         LocalDate to = date("По дату YYYY-MM-DD");
-        Ledger.Totals totals = ledger.totals(userId, from, to);
-        System.out.println("Доходы: " + totals.income() + ", расходы: " + totals.expense()
+        Totals totals = ledger.getTotals(userId, from, to);
+        System.out.println("Доходы: " + totals.getIncome() + ", расходы: " + totals.getExpense()
                 + ", разница: " + totals.balance());
-        ledger.totalsByCategory(userId, from, to).forEach(System.out::println);
+        ledger.getTotalsByCategory(userId, from, to).forEach(System.out::println);
     }
 
     private void printMenu() {
