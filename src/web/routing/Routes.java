@@ -1,0 +1,38 @@
+package web.routing;
+
+import web.controller.AuthController;
+import web.controller.CalculatorController;
+import web.controller.OperationsController;
+import web.http.Controller;
+import web.view.Views;
+import java.util.Map;
+
+public final class Routes {
+    private final Map<String, Controller> handlers;
+
+    public Routes() {
+        var calculator = new CalculatorController();
+        var operations = new OperationsController();
+        var auth = new AuthController();
+        handlers = Map.ofEntries(
+                Map.entry("GET /", (request, response) -> Views.redirect(request, response, "/calculator")),
+                Map.entry("GET /calculator", calculator::show),
+                Map.entry("POST /calculator", calculator::calculate),
+                Map.entry("GET /login", auth::show),
+                Map.entry("POST /login", auth::login),
+                Map.entry("POST /logout", auth::logout),
+                Map.entry("GET /operations", operations::show),
+                Map.entry("POST /operations/save", operations::save),
+                Map.entry("POST /operations/delete", operations::delete),
+                Map.entry("POST /operations/accounts", operations::addAccount),
+                Map.entry("POST /operations/categories", operations::addCategory));
+    }
+
+    public Controller find(String method, String path) {
+        return handlers.get(method + " " + path);
+    }
+
+    public boolean containsPath(String path) {
+        return handlers.keySet().stream().anyMatch(key -> key.endsWith(" " + path));
+    }
+}
