@@ -1,0 +1,69 @@
+package repository;
+
+import db.CRUD;
+import db.Database;
+import model.Asset;
+import model.PositionData;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public final class PortfolioRepository {
+    private final Database database = new Database();
+    private final CRUD crud = new CRUD();
+
+    public long addAsset(String ticker, String board, String name, String type) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?)",
+                    ticker, board, name, type);
+        }
+    }
+
+    public List<Asset> getAssets(long userId) throws SQLException {
+        String sql = "SELECT a.id, a.ticker, a.board, a.name, a.asset_type "
+                + "FROM assets a JOIN positions p ON p.asset_id = a.id "
+                + "WHERE p.user_id = ? ORDER BY a.ticker, a.board";
+        try (Connection connection = database.connect()) {
+            return crud.select(connection, sql, result -> new Asset(result.getLong("id"), result.getString("ticker"),
+                    result.getString("board"), result.getString("name"), result.getString("asset_type")), userId);
+        }
+    }
+
+    public void setPosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
+        String sql = "INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), average_purchase_price = VALUES(average_purchase_price)";
+        try (Connection connection = database.connect()) {
+            crud.update(connection, sql, userId, assetId, quantity, averagePrice);
+        }
+    }
+
+    public int deletePosition(long userId, long assetId) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return crud.delete(connection, "DELETE FROM positions WHERE user_id = ? AND asset_id = ?", userId, assetId);
+        }
+    }
+
+    public void saveQuote(long assetId, LocalDateTime quotedAt, BigDecimal price) throws SQLException {
+        String sql = "INSERT INTO quotes(asset_id, quoted_at, price) VALUES (?, ?, ?) "
+                + "ON DUPLICATE KEY UPDATE price = VALUES(price)";
+        try (Connection connection = database.connect()) {
+            crud.update(connection, sql, assetId, quotedAt, price);
+        }
+    }
+
+    public List<PositionData> getPositions(long userId) throws SQLException {
+        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.average_purchase_price, q.price "
+                + "FROM positions p JOIN assets a ON a.id = p.asset_id "
+                + "LEFT JOIN quotes q ON q.id = (SELECT q2.id FROM quotes q2 "
+                + "WHERE q2.asset_id = p.asset_id ORDER BY q2.quoted_at DESC LIMIT 1) "
+                + "WHERE p.user_id = ? ORDER BY a.ticker";
+        try (Connection connection = database.connect()) {
+            return crud.select(connection, sql, result -> new PositionData(result.getLong("asset_id"),
+                    result.getString("ticker"), result.getBigDecimal("quantity"),
+                    result.getBigDecimal("average_purchase_price"), result.getBigDecimal("price")), userId);
+        }
+    }
+}

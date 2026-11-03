@@ -1,38 +1,23 @@
 package service;
 
-import db.CRUD;
-import db.Database;
 import model.Category;
+import repository.CategoryRepository;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 
 public final class CategoryService {
-    private final Database database;
-    private final CRUD crud;
-
-    public CategoryService() {
-        this.database = new Database();
-        this.crud = new CRUD();
-    }
+    private final CategoryRepository repository = new CategoryRepository();
 
     public long addCategory(long userId, String name, String kind) throws SQLException {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Название не может быть пустым");
+        if (name == null || name.isBlank() || name.trim().length() > 100) {
+            throw new IllegalArgumentException("Укажите название категории длиной до 100 символов");
         }
-        try (Connection connection = database.connect()) {
-            return crud.insert(connection, "INSERT INTO categories(user_id, name, kind) VALUES (?, ?, ?)",
-                    userId, name.trim(), requireKind(kind));
-        }
+        return repository.insert(userId, name.trim(), requireKind(kind));
     }
 
     public List<Category> getCategories(long userId) throws SQLException {
-        try (Connection connection = database.connect()) {
-            return crud.select(connection, "SELECT id, name, kind FROM categories WHERE user_id = ? ORDER BY kind, name",
-                    result -> new Category(result.getLong("id"), result.getString("name"),
-                            result.getString("kind")), userId);
-        }
+        return repository.findAll(userId);
     }
 
     public String requireKind(String kind) {
