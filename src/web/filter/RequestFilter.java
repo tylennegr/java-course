@@ -14,6 +14,9 @@ import java.io.IOException;
 
 @WebFilter("/*")
 public final class RequestFilter implements Filter {
+    private final Sessions sessions = new Sessions();
+    private final Views views = new Views();
+
     @Override
     public void doFilter(ServletRequest servletRequest, ServletResponse servletResponse, FilterChain chain)
             throws IOException, ServletException {
@@ -25,17 +28,17 @@ public final class RequestFilter implements Filter {
         response.setHeader("X-Frame-Options", "DENY");
         if (!request.getServletPath().startsWith("/assets/")) {
             response.setHeader("Cache-Control", "no-store");
-            if (request.getServletPath().startsWith("/operations") && Sessions.userId(request) == null) {
-                Views.redirect(request, response, "/login");
+            if (request.getServletPath().startsWith("/operations") && sessions.userId(request) == null) {
+                views.redirect(request, response, "/login");
                 return;
             }
-            if ("POST".equals(request.getMethod()) && !Sessions.validCsrf(request)) {
+            if ("POST".equals(request.getMethod()) && !sessions.validCsrf(request)) {
                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 request.setAttribute("error", "Срок действия формы истёк. Обновите страницу и повторите действие.");
-                Views.render(request, response, "error");
+                views.render(request, response, "error");
                 return;
             }
-            request.setAttribute("csrf", Sessions.csrfToken(request));
+            request.setAttribute("csrf", sessions.csrfToken(request));
         }
         chain.doFilter(request, response);
     }

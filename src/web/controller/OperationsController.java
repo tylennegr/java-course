@@ -7,6 +7,7 @@ import service.CategoryService;
 import service.LedgerService;
 import web.http.Parameters;
 import web.form.OperationPeriod;
+import web.form.OperationPeriodParser;
 import web.security.Sessions;
 import web.view.Views;
 import java.sql.SQLException;
@@ -14,14 +15,18 @@ import java.time.LocalDate;
 import java.util.stream.Collectors;
 
 public final class OperationsController {
+    private final Parameters parameters = new Parameters();
+    private final Sessions sessions = new Sessions();
+    private final Views views = new Views();
+    private final OperationPeriodParser periodParser = new OperationPeriodParser(parameters);
     private final LedgerService ledger = new LedgerService();
     private final AccountService accounts = new AccountService();
     private final CategoryService categories = new CategoryService();
 
     public void show(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        long userId = Sessions.userId(request);
+        long userId = sessions.userId(request);
         LocalDate today = LocalDate.now();
-        OperationPeriod period = OperationPeriod.fromRequest(request);
+        OperationPeriod period = periodParser.fromRequest(request);
         LocalDate from = period.from();
         LocalDate to = period.to();
         request.setAttribute("from", from);
@@ -37,26 +42,26 @@ public final class OperationsController {
         var totals = ledger.getTotals(userId, from, to);
         request.setAttribute("totals", totals);
         request.setAttribute("balance", totals.balance());
-        if (!Parameters.text(request, "edit").isEmpty()) {
-            request.setAttribute("editing", ledger.getEntry(userId, Parameters.id(request, "edit")));
+        if (!parameters.text(request, "edit").isEmpty()) {
+            request.setAttribute("editing", ledger.getEntry(userId, parameters.id(request, "edit")));
         }
-        Views.render(request, response, "operations");
+        views.render(request, response, "operations");
     }
 
     public void save(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        OperationPeriod period = OperationPeriod.fromRequest(request);
+        OperationPeriod period = periodParser.fromRequest(request);
         try {
-            long userId = Sessions.userId(request);
-            long accountId = Parameters.id(request, "accountId");
-            long categoryId = Parameters.id(request, "categoryId");
-            String kind = Parameters.text(request, "kind");
-            var amount = Parameters.decimal(request, "amount", "Сумма");
-            LocalDate date = Parameters.date(request, "date", null);
-            String note = Parameters.text(request, "note");
-            if (Parameters.text(request, "id").isEmpty()) {
+            long userId = sessions.userId(request);
+            long accountId = parameters.id(request, "accountId");
+            long categoryId = parameters.id(request, "categoryId");
+            String kind = parameters.text(request, "kind");
+            var amount = parameters.decimal(request, "amount", "Сумма");
+            LocalDate date = parameters.date(request, "date", null);
+            String note = parameters.text(request, "note");
+            if (parameters.text(request, "id").isEmpty()) {
                 ledger.addEntry(userId, accountId, categoryId, kind, amount, date, note);
             } else {
-                ledger.updateEntry(userId, Parameters.id(request, "id"), accountId, categoryId, kind, amount, date, note);
+                ledger.updateEntry(userId, parameters.id(request, "id"), accountId, categoryId, kind, amount, date, note);
             }
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
@@ -65,9 +70,9 @@ public final class OperationsController {
     }
 
     public void delete(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        OperationPeriod period = OperationPeriod.fromRequest(request);
+        OperationPeriod period = periodParser.fromRequest(request);
         try {
-            ledger.deleteEntry(Sessions.userId(request), Parameters.id(request, "id"));
+            ledger.deleteEntry(sessions.userId(request), parameters.id(request, "id"));
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
@@ -75,10 +80,10 @@ public final class OperationsController {
     }
 
     public void addAccount(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        OperationPeriod period = OperationPeriod.fromRequest(request);
+        OperationPeriod period = periodParser.fromRequest(request);
         try {
-            accounts.addAccount(Sessions.userId(request), Parameters.text(request, "accountName"),
-                    Parameters.decimal(request, "initialBalance", "Начальный остаток"));
+            accounts.addAccount(sessions.userId(request), parameters.text(request, "accountName"),
+                    parameters.decimal(request, "initialBalance", "Начальный остаток"));
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
@@ -88,10 +93,10 @@ public final class OperationsController {
     }
 
     public void addCategory(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        OperationPeriod period = OperationPeriod.fromRequest(request);
+        OperationPeriod period = periodParser.fromRequest(request);
         try {
-            categories.addCategory(Sessions.userId(request), Parameters.text(request, "categoryName"),
-                    Parameters.text(request, "categoryKind"));
+            categories.addCategory(sessions.userId(request), parameters.text(request, "categoryName"),
+                    parameters.text(request, "categoryKind"));
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
@@ -117,6 +122,6 @@ public final class OperationsController {
 
     private void redirectToPeriod(HttpServletRequest request, HttpServletResponse response, OperationPeriod period) throws Exception {
         // Dates are parsed before adding them to a URL; arbitrary request text never enters Location.
-        Views.redirect(request, response, "/operations?from=" + period.from() + "&to=" + period.to() + "&saved=1");
+        views.redirect(request, response, "/operations?from=" + period.from() + "&to=" + period.to() + "&saved=1");
     }
 }

@@ -14,6 +14,7 @@ import java.sql.SQLException;
 @WebServlet(urlPatterns = {"/", "/calculator", "/login", "/logout", "/operations", "/operations/*"}, loadOnStartup = 1)
 public final class FrontServlet extends HttpServlet {
     private Routes routes;
+    private final Views views = new Views();
 
     @Override
     public void init() {
@@ -54,7 +55,7 @@ public final class FrontServlet extends HttpServlet {
         if (!response.isCommitted()) {
             response.setStatus(status);
             request.setAttribute("error", message);
-            Views.render(request, response, "error");
+            views.render(request, response, "error");
         }
     }
 }

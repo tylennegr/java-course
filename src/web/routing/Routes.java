@@ -14,8 +14,9 @@ public final class Routes {
         var calculator = new CalculatorController();
         var operations = new OperationsController();
         var auth = new AuthController();
+        var views = new Views();
         handlers = Map.ofEntries(
-                Map.entry("GET /", (request, response) -> Views.redirect(request, response, "/calculator")),
+                Map.entry("GET /", (request, response) -> views.redirect(request, response, "/calculator")),
                 Map.entry("GET /calculator", calculator::show),
                 Map.entry("POST /calculator", calculator::calculate),
                 Map.entry("GET /login", auth::show),

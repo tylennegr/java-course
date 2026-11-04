@@ -5,14 +5,12 @@ import jakarta.servlet.http.HttpSession;
 import java.util.UUID;
 
 public final class Sessions {
-    private Sessions() { }
-
-    public static Long userId(HttpServletRequest request) {
+    public Long userId(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         return session == null ? null : (Long) session.getAttribute("userId");
     }
 
-    public static String csrfToken(HttpServletRequest request) {
+    public String csrfToken(HttpServletRequest request) {
         HttpSession session = request.getSession();
         synchronized (session) {
             String token = (String) session.getAttribute("csrf");
@@ -24,7 +22,7 @@ public final class Sessions {
         }
     }
 
-    public static boolean validCsrf(HttpServletRequest request) {
+    public boolean validCsrf(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
         return session != null && session.getAttribute("csrf") != null
                 && session.getAttribute("csrf").equals(request.getParameter("csrf"));

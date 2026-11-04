@@ -12,15 +12,17 @@ import java.sql.SQLException;
 
 public final class AuthController {
     private final Users users = new Users(new Database(), new Passwords());
+    private final Parameters parameters = new Parameters();
+    private final Views views = new Views();
 
     public void show(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        Views.render(request, response, "login");
+        views.render(request, response, "login");
     }
 
     public void login(HttpServletRequest request, HttpServletResponse response) throws Exception {
         try {
-            boolean register = "register".equals(Parameters.text(request, "action"));
-            String email = Parameters.text(request, "email");
+            boolean register = "register".equals(parameters.text(request, "action"));
+            String email = parameters.text(request, "email");
             String password = request.getParameter("password");
             long userId = register ? users.register(email, password) : users.authenticate(email, password);
             HttpSession previous = request.getSession(false);
@@ -30,7 +32,7 @@ public final class AuthController {
             HttpSession session = request.getSession(true);
             session.setAttribute("userId", userId);
             session.setAttribute("email", email);
-            Views.redirect(request, response, "/operations");
+            views.redirect(request, response, "/operations");
         } catch (IllegalArgumentException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("error", exception.getMessage());
@@ -50,6 +52,6 @@ public final class AuthController {
         if (session != null) {
             session.invalidate();
         }
-        Views.redirect(request, response, "/login");
+        views.redirect(request, response, "/login");
     }
 }
