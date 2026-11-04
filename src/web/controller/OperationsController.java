@@ -121,7 +121,6 @@ public final class OperationsController {
     }
 
     private void redirectToPeriod(HttpServletRequest request, HttpServletResponse response, OperationPeriod period) throws Exception {
-        // Dates are parsed before adding them to a URL; arbitrary request text never enters Location.
         views.redirect(request, response, "/operations?from=" + period.from() + "&to=" + period.to() + "&saved=1");
     }
 }

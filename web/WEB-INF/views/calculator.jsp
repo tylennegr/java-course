@@ -17,7 +17,7 @@
                 <input name="contribution" inputmode="decimal" required maxlength="26" value="<c:out value='${empty param.contribution ? "10000" : param.contribution}' />">
             </label>
             <label>Срок, месяцев
-                <input name="months" type="number" min="1" max="1200" required value="<c:out value='${empty param.months ? "120" : param.months}' />">
+                <input name="months" type="number" required value="<c:out value='${empty param.months ? "120" : param.months}' />">
             </label>
             <label>Ожидаемая доходность, % годовых
                 <input name="returnRate" inputmode="decimal" required maxlength="26" value="<c:out value='${empty param.returnRate ? "10" : param.returnRate}' />">

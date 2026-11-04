@@ -28,7 +28,7 @@
         <p class="hint">Для добавления операции сначала создайте счёт и категорию ниже.</p>
     </c:if>
     <form method="post" action="${pageContext.request.contextPath}/operations/save" class="form-grid" id="entry-form">
-        <%@ include file="fragments/period-fields.jspf" %>
+        <%@ include file="fragments/hidden-fields.jspf" %>
         <input type="hidden" name="id" value="<c:out value='${entryId}' />">
         <label>Тип
             <select name="kind" id="entry-kind" required>
@@ -91,7 +91,7 @@
                                     <c:url var="editUrl" value="/operations"><c:param name="edit" value="${entry.id}" /><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
                                     <a class="button secondary small" href="<c:out value='${editUrl}' />">Изменить</a>
                                     <form method="post" action="${pageContext.request.contextPath}/operations/delete" data-confirm="Удалить эту операцию?">
-                                        <%@ include file="fragments/period-fields.jspf" %>
+                                        <%@ include file="fragments/hidden-fields.jspf" %>
                                         <input type="hidden" name="id" value="${entry.id}">
                                         <button type="submit" class="danger small">Удалить</button>
                                     </form>
@@ -115,7 +115,7 @@
         <details ${empty accounts ? 'open' : ''}>
             <summary>Добавить счёт</summary>
             <form method="post" action="${pageContext.request.contextPath}/operations/accounts" class="stack">
-                <%@ include file="fragments/period-fields.jspf" %>
+                <%@ include file="fragments/hidden-fields.jspf" %>
                 <label>Название<input name="accountName" required maxlength="100" value="<c:out value='${param.accountName}' />"></label>
                 <label>Начальный баланс, ₽<input name="initialBalance" required inputmode="decimal" maxlength="20" value="<c:out value='${empty param.initialBalance ? "0" : param.initialBalance}' />"></label>
                 <button type="submit">Создать счёт</button>
@@ -132,7 +132,7 @@
         <details ${empty categories ? 'open' : ''}>
             <summary>Добавить категорию</summary>
             <form method="post" action="${pageContext.request.contextPath}/operations/categories" class="stack">
-                <%@ include file="fragments/period-fields.jspf" %>
+                <%@ include file="fragments/hidden-fields.jspf" %>
                 <label>Название<input name="categoryName" required maxlength="100" value="<c:out value='${param.categoryName}' />"></label>
                 <label>Тип<select name="categoryKind"><option value="EXPENSE" ${param.categoryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option><option value="INCOME" ${param.categoryKind == 'INCOME' ? 'selected' : ''}>Доход</option></select></label>
                 <button type="submit">Создать категорию</button>
