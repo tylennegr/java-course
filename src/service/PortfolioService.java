@@ -54,11 +54,11 @@ public final class PortfolioService {
     public List<Position> getPositions(long userId) throws SQLException {
         List<Position> positions = new ArrayList<>();
         for (PositionData data : repository.getPositions(userId)) {
-            BigDecimal invested = data.quantity().multiply(data.averagePrice());
-            BigDecimal current = data.price() == null ? null : data.quantity().multiply(data.price());
+            BigDecimal invested = data.getQuantity().multiply(data.getAveragePrice());
+            BigDecimal current = data.getPrice() == null ? null : data.getQuantity().multiply(data.getPrice());
             BigDecimal profit = current == null ? null : current.subtract(invested);
-            positions.add(new Position(data.assetId(), data.ticker(), data.quantity(),
-                    data.averagePrice(), data.price(), invested, current, profit));
+            positions.add(new Position(data.getAssetId(), data.getTicker(), data.getQuantity(),
+                    data.getAveragePrice(), data.getPrice(), invested, current, profit));
         }
         return positions;
     }

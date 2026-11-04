@@ -29,10 +29,10 @@ public final class Users {
     public long authenticate(String email, String password) throws SQLException {
         var credentials = repository.findByEmail(normalizeEmail(email));
         if (credentials.isEmpty() || password == null
-                || !passwords.matches(password, credentials.get().passwordHash())) {
+                || !passwords.matches(password, credentials.get().getPasswordHash())) {
             throw new IllegalArgumentException("Неверная почта или пароль");
         }
-        return credentials.get().id();
+        return credentials.get().getId();
     }
 
     private String normalizeEmail(String email) {

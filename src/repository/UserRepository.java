@@ -2,13 +2,12 @@ package repository;
 
 import db.CRUD;
 import db.Database;
+import model.Credentials;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Optional;
 
 public final class UserRepository {
-    public record Credentials(long id, String passwordHash) { }
-
     private final Database database;
     private final CRUD crud = new CRUD();
 

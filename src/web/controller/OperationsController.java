@@ -6,7 +6,7 @@ import service.AccountService;
 import service.CategoryService;
 import service.LedgerService;
 import web.http.Parameters;
-import web.form.OperationPeriod;
+import model.OperationPeriod;
 import web.form.OperationPeriodParser;
 import web.security.Sessions;
 import web.view.Views;
@@ -27,8 +27,8 @@ public final class OperationsController {
         long userId = sessions.userId(request);
         LocalDate today = LocalDate.now();
         OperationPeriod period = periodParser.fromRequest(request);
-        LocalDate from = period.from();
-        LocalDate to = period.to();
+        LocalDate from = period.getFrom();
+        LocalDate to = period.getTo();
         request.setAttribute("from", from);
         request.setAttribute("to", to);
         request.setAttribute("today", today);
@@ -121,6 +121,6 @@ public final class OperationsController {
     }
 
     private void redirectToPeriod(HttpServletRequest request, HttpServletResponse response, OperationPeriod period) throws Exception {
-        views.redirect(request, response, "/operations?from=" + period.from() + "&to=" + period.to() + "&saved=1");
+        views.redirect(request, response, "/operations?from=" + period.getFrom() + "&to=" + period.getTo() + "&saved=1");
     }
 }
