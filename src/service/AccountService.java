@@ -16,7 +16,7 @@ public final class AccountService {
         }
         if (initialBalance == null || initialBalance.precision() - initialBalance.scale() > 16
                 || initialBalance.stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Укажите начальный остаток: до 16 цифр и 2 знаков после запятой");
+            throw new IllegalArgumentException("Укажите начальный баланс: до 16 цифр и 2 знаков после запятой");
         }
         return repository.insert(userId, name.trim(), initialBalance);
     }

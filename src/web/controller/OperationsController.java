@@ -83,7 +83,7 @@ public final class OperationsController {
         OperationPeriod period = periodParser.fromRequest(request);
         try {
             accounts.addAccount(sessions.userId(request), parameters.text(request, "accountName"),
-                    parameters.decimal(request, "initialBalance", "Начальный остаток"));
+                    parameters.decimal(request, "initialBalance", "Начальный баланс"));
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());

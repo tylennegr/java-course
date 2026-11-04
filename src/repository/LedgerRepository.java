@@ -49,7 +49,7 @@ public final class LedgerRepository {
     public List<Entry> getEntries(long userId, LocalDate from, LocalDate to) throws SQLException {
         String sql = "SELECT id, account_id, category_id, kind, amount, occurred_on, note "
                 + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ? "
-                + "ORDER BY occurred_on, id";
+                + "ORDER BY occurred_on DESC, id DESC";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, result -> new Entry(result.getLong("id"), result.getLong("account_id"),
                     result.getLong("category_id"), result.getString("kind"), result.getBigDecimal("amount"),

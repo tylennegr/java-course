@@ -117,7 +117,7 @@
             <form method="post" action="${pageContext.request.contextPath}/operations/accounts" class="stack">
                 <%@ include file="fragments/period-fields.jspf" %>
                 <label>Название<input name="accountName" required maxlength="100" value="<c:out value='${param.accountName}' />"></label>
-                <label>Начальный остаток, ₽<input name="initialBalance" required inputmode="decimal" maxlength="20" value="<c:out value='${empty param.initialBalance ? "0" : param.initialBalance}' />"></label>
+                <label>Начальный баланс, ₽<input name="initialBalance" required inputmode="decimal" maxlength="20" value="<c:out value='${empty param.initialBalance ? "0" : param.initialBalance}' />"></label>
                 <button type="submit">Создать счёт</button>
             </form>
         </details>
