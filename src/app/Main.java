@@ -35,7 +35,11 @@ public final class Main {
     private long userId;
 
     public static void main(String[] args) {
-        new Main().run();
+        try {
+            new Main().run();
+        } finally {
+            Database.closePool();
+        }
     }
 
     private void run() {
