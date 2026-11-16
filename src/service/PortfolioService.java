@@ -2,16 +2,20 @@ package service;
 
 import model.Asset;
 import model.PortfolioSummary;
+import model.PortfolioSlice;
 import model.Position;
 import model.PositionData;
 import repository.PortfolioRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.HashMap;
 
 public final class PortfolioService {
     private final PortfolioRepository repository = new PortfolioRepository();
@@ -104,5 +108,35 @@ public final class PortfolioService {
         }
         return new PortfolioSummary(invested, pricedInvested, current,
                 current.subtract(pricedInvested), withoutQuote);
+    }
+
+    public List<PortfolioSlice> getAllocation(List<Position> positions, List<Asset> assets) {
+        Map<Long, String> types = new HashMap<>();
+        for (Asset asset : assets) {
+            types.put(asset.getId(), asset.getType());
+        }
+        Map<String, BigDecimal> values = new HashMap<>();
+        Map<String, Integer> missing = new HashMap<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (Position position : positions) {
+            String type = types.get(position.getAssetId());
+            if (type == null) {
+                continue;
+            }
+            if (position.getCurrentValue() == null) {
+                missing.merge(type, 1, Integer::sum);
+            } else {
+                values.merge(type, position.getCurrentValue(), BigDecimal::add);
+                total = total.add(position.getCurrentValue());
+            }
+        }
+        List<PortfolioSlice> allocation = new ArrayList<>();
+        for (String type : List.of("STOCK", "BOND", "FUND")) {
+            BigDecimal value = values.getOrDefault(type, BigDecimal.ZERO);
+            BigDecimal share = total.signum() == 0 ? BigDecimal.ZERO
+                    : value.multiply(BigDecimal.valueOf(100)).divide(total, 2, RoundingMode.HALF_UP);
+            allocation.add(new PortfolioSlice(type, value, share, missing.getOrDefault(type, 0)));
+        }
+        return allocation;
     }
 }

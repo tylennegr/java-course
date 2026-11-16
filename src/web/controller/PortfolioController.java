@@ -30,6 +30,7 @@ public final class PortfolioController {
         request.setAttribute("assets", assets);
         request.setAttribute("assetDetails", assets.stream().collect(Collectors.toMap(asset -> asset.getId(), asset -> asset)));
         request.setAttribute("positions", positions);
+        request.setAttribute("allocation", portfolio.getAllocation(positions, assets));
         request.setAttribute("summary", portfolio.getSummary(userId));
         request.setAttribute("now", LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
         if (!parameters.text(request, "edit").isEmpty()) {

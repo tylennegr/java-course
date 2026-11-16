@@ -67,6 +67,26 @@
         </c:otherwise>
     </c:choose>
 </section>
+<section class="card">
+    <h2>Структура портфеля</h2>
+    <p class="hint">Доли рассчитаны по текущей стоимости позиций с котировками. Неоценённые позиции указаны отдельно; если цен нет, все доли равны нулю.</p>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th scope="col">Тип активов</th><th scope="col">Стоимость, ₽</th><th scope="col">Доля</th><th scope="col">Позиций без котировки</th></tr></thead>
+            <tbody>
+            <c:forEach var="slice" items="${allocation}">
+                <c:set var="typeName" value="${slice.type == 'STOCK' ? 'Акции' : (slice.type == 'BOND' ? 'Облигации' : 'Фонды')}" />
+                <tr>
+                    <td><c:out value="${typeName}" /></td>
+                    <td class="money"><fmt:formatNumber value="${slice.value}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                    <td><progress max="100" value="${slice.share}" aria-label="<c:out value='${typeName}' />"></progress> <fmt:formatNumber value="${slice.share}" maxFractionDigits="2" />%</td>
+                    <td>${slice.withoutQuote}</td>
+                </tr>
+            </c:forEach>
+            </tbody>
+        </table>
+    </div>
+</section>
 <div class="two-columns">
     <section class="card" id="position-form">
         <h2>${empty editing ? 'Добавить или изменить позицию' : 'Редактирование позиции'}</h2>
