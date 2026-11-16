@@ -28,4 +28,10 @@ public final class BudgetService {
         }
         return repository.getBudgets(userId, monthStart);
     }
+
+    public void cancelBudget(long userId, long categoryId) throws SQLException {
+        if (!repository.cancelBudget(userId, categoryId, LocalDate.now())) {
+            throw new IllegalArgumentException("Действующий лимит для этой категории не найден");
+        }
+    }
 }

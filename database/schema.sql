@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS budgets (
     category_id BIGINT NOT NULL,
     month_start DATE NOT NULL,
     limit_amount DECIMAL(18, 2) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT fk_budgets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_budgets_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
     CONSTRAINT uq_budgets_user_category_month UNIQUE (user_id, category_id, month_start),

@@ -6,6 +6,7 @@
     <p>Лимиты расходов по категориям и контроль их соблюдения.</p>
 </section>
 <c:if test="${param.saved == '1' and empty error}"><div class="alert success" role="status">Лимит сохранён. Он действует с сегодняшнего дня; расходы сравниваются с лимитом за весь выбранный месяц.</div></c:if>
+<c:if test="${param.cancelled == '1' and empty error}"><div class="alert success" role="status">Лимит отменён с сегодняшнего дня. Данные предыдущих месяцев сохранены.</div></c:if>
 <section class="card">
     <form method="get" action="${pageContext.request.contextPath}/budgets" class="period-form">
         <label>Месяц<input type="month" name="month" required min="1000-01" max="9998-12" value="${month}"></label>
@@ -50,6 +51,23 @@
         </label>
         <label>Лимит, ₽<input name="limit" required inputmode="decimal" maxlength="19" value="<c:out value='${param.limit}' />"></label>
         <div class="full-width"><button type="submit" ${empty categories ? 'disabled' : ''}>Сохранить лимит</button></div>
+    </form>
+</section>
+<section class="card">
+    <h2>Отменить лимит</h2>
+    <p class="hint">Отмена действует с ${today} для текущего и следующих месяцев. Лимиты предыдущих месяцев сохраняются. Выбор месяца выше меняет только просмотр.</p>
+    <form method="post" action="${pageContext.request.contextPath}/budgets/cancel" class="form-grid" data-confirm="Отменить действующий лимит с сегодняшнего дня?">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <input type="hidden" name="month" value="${month}">
+        <label>Категория расходов
+            <select name="categoryId" required>
+                <option value="">Выберите категорию</option>
+                <c:forEach var="category" items="${categories}">
+                    <option value="${category.id}" ${param.categoryId == category.id.toString() ? 'selected' : ''}><c:out value="${category.name}" /></option>
+                </c:forEach>
+            </select>
+        </label>
+        <div class="full-width"><button type="submit" class="danger" ${empty categories ? 'disabled' : ''}>Отменить лимит</button></div>
     </form>
 </section>
 <%@ include file="fragments/footer.jspf" %>

@@ -22,10 +22,23 @@ public final class BudgetRepository {
     }
 
     public void setBudget(long userId, long categoryId, LocalDate effectiveDate, BigDecimal limit) throws SQLException {
-        String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount) VALUES (?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount)";
+        String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount, is_active) VALUES (?, ?, ?, ?, TRUE) "
+                + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount), is_active = TRUE";
         try (Connection connection = database.connect()) {
             crud.update(connection, sql, userId, categoryId, effectiveDate, limit);
+        }
+    }
+
+    public boolean cancelBudget(long userId, long categoryId, LocalDate effectiveDate) throws SQLException {
+        String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount, is_active) "
+                + "SELECT b.user_id, b.category_id, ?, b.limit_amount, FALSE FROM budgets b "
+                + "JOIN categories c ON c.id = b.category_id AND c.user_id = b.user_id AND c.kind = 'EXPENSE' "
+                + "WHERE b.user_id = ? AND b.category_id = ? AND b.is_active = TRUE "
+                + "AND b.month_start = (SELECT MAX(b2.month_start) FROM budgets b2 "
+                + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start <= ?) "
+                + "ON DUPLICATE KEY UPDATE is_active = FALSE";
+        try (Connection connection = database.connect()) {
+            return crud.update(connection, sql, effectiveDate, userId, categoryId, effectiveDate) > 0;
         }
     }
 
@@ -34,7 +47,7 @@ public final class BudgetRepository {
                 + "FROM budgets b JOIN categories c ON c.id = b.category_id "
                 + "LEFT JOIN finance_transactions t ON t.category_id = b.category_id AND t.user_id = b.user_id "
                 + "AND t.kind = 'EXPENSE' AND t.occurred_on >= ? AND t.occurred_on < ? "
-                + "WHERE b.user_id = ? AND b.month_start = ("
+                + "WHERE b.user_id = ? AND b.is_active = TRUE AND b.month_start = ("
                 + "SELECT MAX(b2.month_start) FROM budgets b2 "
                 + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start < ?) "
                 + "GROUP BY b.category_id, c.name, b.limit_amount ORDER BY c.name";

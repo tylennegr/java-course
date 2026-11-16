@@ -30,6 +30,7 @@ public final class Routes {
                 Map.entry("POST /logout", auth::logout),
                 Map.entry("GET /budgets", budgets::show),
                 Map.entry("POST /budgets/save", budgets::save),
+                Map.entry("POST /budgets/cancel", budgets::cancel),
                 Map.entry("GET /statistics", statistics::show),
                 Map.entry("GET /portfolio", portfolio::show),
                 Map.entry("POST /portfolio/assets", portfolio::addAsset),

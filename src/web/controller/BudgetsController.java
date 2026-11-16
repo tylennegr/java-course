@@ -42,6 +42,18 @@ public final class BudgetsController {
         }
     }
 
+    public void cancel(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        LocalDate month = month(request);
+        try {
+            budgets.cancelBudget(sessions.userId(request), parameters.id(request, "categoryId"));
+            views.redirect(request, response, "/budgets?month=" + YearMonth.from(month) + "&cancelled=1");
+        } catch (IllegalArgumentException exception) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            request.setAttribute("error", exception.getMessage());
+            show(request, response);
+        }
+    }
+
     private LocalDate month(HttpServletRequest request) {
         String value = parameters.text(request, "month");
         try {
