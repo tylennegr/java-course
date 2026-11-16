@@ -3,6 +3,7 @@ package web.routing;
 import web.controller.AuthController;
 import web.controller.BudgetsController;
 import web.controller.StatisticsController;
+import web.controller.PortfolioController;
 import web.controller.CalculatorController;
 import web.controller.OperationsController;
 import web.http.Controller;
@@ -18,6 +19,7 @@ public final class Routes {
         var auth = new AuthController();
         var budgets = new BudgetsController();
         var statistics = new StatisticsController();
+        var portfolio = new PortfolioController();
         var views = new Views();
         handlers = Map.ofEntries(
                 Map.entry("GET /", (request, response) -> views.redirect(request, response, "/calculator")),
@@ -29,6 +31,11 @@ public final class Routes {
                 Map.entry("GET /budgets", budgets::show),
                 Map.entry("POST /budgets/save", budgets::save),
                 Map.entry("GET /statistics", statistics::show),
+                Map.entry("GET /portfolio", portfolio::show),
+                Map.entry("POST /portfolio/assets", portfolio::addAsset),
+                Map.entry("POST /portfolio/positions", portfolio::savePosition),
+                Map.entry("POST /portfolio/delete", portfolio::deletePosition),
+                Map.entry("POST /portfolio/quotes", portfolio::saveQuote),
                 Map.entry("GET /operations", operations::show),
                 Map.entry("POST /operations/save", operations::save),
                 Map.entry("POST /operations/delete", operations::delete),

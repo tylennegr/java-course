@@ -32,6 +32,27 @@ public final class PortfolioRepository {
         }
     }
 
+    public List<Asset> getAvailableAssets() throws SQLException {
+        try (Connection connection = database.connect()) {
+            return crud.select(connection, "SELECT id, ticker, board, name, asset_type FROM assets ORDER BY ticker, board",
+                    result -> new Asset(result.getLong("id"), result.getString("ticker"), result.getString("board"),
+                            result.getString("name"), result.getString("asset_type")));
+        }
+    }
+
+    public boolean assetExists(long assetId) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return !crud.select(connection, "SELECT 1 FROM assets WHERE id = ?", result -> 1, assetId).isEmpty();
+        }
+    }
+
+    public boolean ownsPosition(long userId, long assetId) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return !crud.select(connection, "SELECT 1 FROM positions WHERE user_id = ? AND asset_id = ?",
+                    result -> 1, userId, assetId).isEmpty();
+        }
+    }
+
     public void setPosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
         String sql = "INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), average_purchase_price = VALUES(average_purchase_price)";

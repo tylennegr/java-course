@@ -19,6 +19,7 @@
         <a href="${pageContext.request.contextPath}/operations">Учёт операций</a>
         <a href="${pageContext.request.contextPath}/budgets">Бюджеты</a>
         <a href="${pageContext.request.contextPath}/statistics">Статистика</a>
+        <a href="${pageContext.request.contextPath}/portfolio">Портфель</a>
     </nav>
     <c:choose>
         <c:when test="${not empty sessionScope.userId}">
