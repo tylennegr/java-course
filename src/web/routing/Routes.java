@@ -40,7 +40,9 @@ public final class Routes {
                 Map.entry("POST /operations/save", operations::save),
                 Map.entry("POST /operations/delete", operations::delete),
                 Map.entry("POST /operations/accounts", operations::addAccount),
-                Map.entry("POST /operations/categories", operations::addCategory));
+                Map.entry("POST /operations/categories", operations::addCategory),
+                Map.entry("POST /operations/categories/rename", operations::renameCategory),
+                Map.entry("POST /operations/categories/delete", operations::deleteCategory));
     }
 
     public Controller find(String method, String path) {

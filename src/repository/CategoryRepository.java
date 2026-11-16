@@ -24,4 +24,21 @@ public final class CategoryRepository {
                     row -> new Category(row.getLong("id"), row.getString("name"), row.getString("kind")), userId);
         }
     }
+
+    public boolean rename(long userId, long categoryId, String name) throws SQLException {
+        try (Connection connection = database.connect()) {
+            int changed = crud.update(connection, "UPDATE categories SET name = ? WHERE id = ? AND user_id = ?",
+                    name, categoryId, userId);
+            return changed > 0 || !crud.select(connection,
+                    "SELECT 1 FROM categories WHERE id = ? AND user_id = ?", row -> 1, categoryId, userId).isEmpty();
+        }
+    }
+
+    public boolean deleteUnused(long userId, long categoryId) throws SQLException {
+        try (Connection connection = database.connect()) {
+            return crud.delete(connection, "DELETE FROM categories WHERE id = ? AND user_id = ? "
+                    + "AND NOT EXISTS (SELECT 1 FROM finance_transactions WHERE category_id = ?)",
+                    categoryId, userId, categoryId) > 0;
+        }
+    }
 }

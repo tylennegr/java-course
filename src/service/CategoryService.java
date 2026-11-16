@@ -20,6 +20,28 @@ public final class CategoryService {
         return repository.findAll(userId);
     }
 
+    public void renameCategory(long userId, long categoryId, String name) throws SQLException {
+        if (name == null || name.isBlank() || name.trim().length() > 100) {
+            throw new IllegalArgumentException("Укажите название категории длиной до 100 символов");
+        }
+        if (!repository.rename(userId, categoryId, name.trim())) {
+            throw new IllegalArgumentException("Категория не найдена");
+        }
+    }
+
+    public void deleteCategory(long userId, long categoryId) throws SQLException {
+        try {
+            if (!repository.deleteUnused(userId, categoryId)) {
+                throw new IllegalArgumentException("Категория не найдена или используется в операциях. История операций сохранена");
+            }
+        } catch (SQLException exception) {
+            if (exception.getErrorCode() == 1451) {
+                throw new IllegalArgumentException("Категория используется в операциях и не может быть удалена");
+            }
+            throw exception;
+        }
+    }
+
     public String requireKind(String kind) {
         if (!"INCOME".equals(kind) && !"EXPENSE".equals(kind)) {
             throw new IllegalArgumentException("Тип должен быть INCOME или EXPENSE");
