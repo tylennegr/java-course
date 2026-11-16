@@ -80,8 +80,10 @@ public final class PortfolioService {
             BigDecimal invested = data.getQuantity().multiply(data.getAveragePrice());
             BigDecimal current = data.getPrice() == null ? null : data.getQuantity().multiply(data.getPrice());
             BigDecimal profit = current == null ? null : current.subtract(invested);
-            positions.add(new Position(data.getAssetId(), data.getTicker(), data.getQuantity(),
-                    data.getAveragePrice(), data.getPrice(), invested, current, profit));
+            var position = new Position(data.getAssetId(), data.getTicker(), data.getQuantity(),
+                    data.getAveragePrice(), data.getPrice(), invested, current, profit);
+            position.setQuotedAt(data.getQuotedAt());
+            positions.add(position);
         }
         return positions;
     }

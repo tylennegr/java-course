@@ -20,7 +20,15 @@
         <div><span>Стоимость позиций с котировками</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         <div><span>Прибыль / убыток по оценённым позициям</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
     </div>
-    <p class="hint">Оценка основана на последних сохранённых ценах. Котировки вводятся вручную; автоматической загрузки с биржи пока нет. Цены и суммы указываются в рублях.</p>
+    <p class="hint">Котировки MOEX запрашиваются при каждом открытии страницы. Данные могут поступать с задержкой. Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
+    <form method="post" action="${pageContext.request.contextPath}/portfolio/refresh">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <button type="submit" ${empty positions ? 'disabled' : ''}>Обновить котировки MOEX</button>
+    </form>
+    <c:if test="${not empty quoteRefresh}">
+        <p class="hint">Проверено: <c:out value="${quoteRefresh.checkedAt.toString().replace('T', ' ')}" /> (Москва). Получено котировок: ${quoteRefresh.updated}.</p>
+        <c:forEach var="message" items="${quoteRefresh.messages}"><p class="expense"><c:out value="${message}" /></p></c:forEach>
+    </c:if>
     <c:if test="${summary.withoutQuote > 0}"><p class="expense">Позиций без котировки: ${summary.withoutQuote}. Их стоимость и прибыль не включены в оценку. Вложения в оценённые позиции: <fmt:formatNumber value="${summary.pricedInvested}" minFractionDigits="2" maxFractionDigits="2" /> ₽.</p></c:if>
 </section>
 <section class="card">
@@ -38,7 +46,7 @@
                             <td><strong><c:out value="${asset.ticker}" /></strong> · <c:out value="${asset.board}" /><br><c:out value="${asset.name}" /><br><small>${asset.type == 'STOCK' ? 'Акция' : (asset.type == 'BOND' ? 'Облигация' : 'Фонд')}</small></td>
                             <td class="money"><fmt:formatNumber value="${position.quantity}" maxFractionDigits="6" /></td>
                             <td class="money"><fmt:formatNumber value="${position.averagePrice}" minFractionDigits="2" maxFractionDigits="4" /></td>
-                            <td class="money"><c:choose><c:when test="${position.latestPrice != null}"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /></c:when><c:otherwise>Нет котировки</c:otherwise></c:choose></td>
+                            <td class="money"><c:choose><c:when test="${position.latestPrice != null}"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></c:when><c:otherwise>Нет котировки</c:otherwise></c:choose></td>
                             <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td class="money"><c:choose><c:when test="${position.currentValue != null}"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><c:choose><c:when test="${position.profit != null}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
@@ -75,7 +83,7 @@
                 </select>
             </label>
             <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.quantity : editing.quantity}' />"></label>
-            <label>Средняя цена покупки, ₽<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
+            <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
             <div class="actions">
                 <button type="submit" ${empty assets ? 'disabled' : ''}>Сохранить позицию</button>
                 <c:if test="${not empty editing}"><a class="button secondary" href="${pageContext.request.contextPath}/portfolio">Отменить</a></c:if>
@@ -115,7 +123,7 @@
                 </select>
             </label>
             <label>Дата и время котировки<input type="datetime-local" name="quotedAt" required step="1" min="1000-01-01T00:00" max="9999-12-31T23:59:59" value="<c:out value='${quoteSubmitted ? param.quotedAt : now}' />"></label>
-            <label>Цена, ₽<input name="price" required inputmode="decimal" maxlength="19" value="<c:out value='${param.price}' />"></label>
+            <label>Цена за бумагу, ₽ (для облигаций — без НКД)<input name="price" required inputmode="decimal" maxlength="19" value="<c:out value='${param.price}' />"></label>
             <button type="submit" ${empty positions ? 'disabled' : ''}>Сохранить котировку</button>
         </form>
     </section>

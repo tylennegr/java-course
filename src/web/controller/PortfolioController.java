@@ -3,6 +3,7 @@ package web.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import service.PortfolioService;
+import service.QuoteService;
 import web.http.Parameters;
 import web.security.Sessions;
 import web.view.Views;
@@ -14,12 +15,16 @@ import java.util.stream.Collectors;
 
 public final class PortfolioController {
     private final PortfolioService portfolio = new PortfolioService();
+    private final QuoteService quotes = new QuoteService();
     private final Parameters parameters = new Parameters();
     private final Sessions sessions = new Sessions();
     private final Views views = new Views();
 
     public void show(HttpServletRequest request, HttpServletResponse response) throws Exception {
         long userId = sessions.userId(request);
+        if ("GET".equals(request.getMethod())) {
+            request.setAttribute("quoteRefresh", quotes.refresh(userId));
+        }
         var assets = portfolio.getAvailableAssets();
         var positions = portfolio.getPositions(userId);
         request.setAttribute("assets", assets);
@@ -33,6 +38,11 @@ public final class PortfolioController {
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Позиция не найдена")));
         }
         views.render(request, response, "portfolio");
+    }
+
+    public void refreshQuotes(HttpServletRequest request, HttpServletResponse response) throws Exception {
+        request.setAttribute("quoteRefresh", quotes.refresh(sessions.userId(request)));
+        show(request, response);
     }
 
     public void addAsset(HttpServletRequest request, HttpServletResponse response) throws Exception {

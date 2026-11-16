@@ -76,15 +76,19 @@ public final class PortfolioRepository {
     }
 
     public List<PositionData> getPositions(long userId) throws SQLException {
-        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.average_purchase_price, q.price "
+        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.average_purchase_price, q.price, q.quoted_at "
                 + "FROM positions p JOIN assets a ON a.id = p.asset_id "
                 + "LEFT JOIN quotes q ON q.id = (SELECT q2.id FROM quotes q2 "
                 + "WHERE q2.asset_id = p.asset_id ORDER BY q2.quoted_at DESC LIMIT 1) "
                 + "WHERE p.user_id = ? ORDER BY a.ticker";
         try (Connection connection = database.connect()) {
-            return crud.select(connection, sql, result -> new PositionData(result.getLong("asset_id"),
-                    result.getString("ticker"), result.getBigDecimal("quantity"),
-                    result.getBigDecimal("average_purchase_price"), result.getBigDecimal("price")), userId);
+            return crud.select(connection, sql, result -> {
+                var data = new PositionData(result.getLong("asset_id"), result.getString("ticker"),
+                        result.getBigDecimal("quantity"), result.getBigDecimal("average_purchase_price"), result.getBigDecimal("price"));
+                var timestamp = result.getTimestamp("quoted_at");
+                data.setQuotedAt(timestamp == null ? null : timestamp.toLocalDateTime());
+                return data;
+            }, userId);
         }
     }
 }

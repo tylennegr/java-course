@@ -1,6 +1,7 @@
 package model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class PositionData {
     private long assetId;
@@ -8,6 +9,7 @@ public class PositionData {
     private BigDecimal quantity;
     private BigDecimal averagePrice;
     private BigDecimal price;
+    private LocalDateTime quotedAt;
 
     public PositionData() {
     }
@@ -58,6 +60,14 @@ public class PositionData {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public LocalDateTime getQuotedAt() {
+        return quotedAt;
+    }
+
+    public void setQuotedAt(LocalDateTime quotedAt) {
+        this.quotedAt = quotedAt;
     }
 
     @Override

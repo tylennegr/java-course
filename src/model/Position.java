@@ -1,6 +1,7 @@
 package model;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public class Position {
     private long assetId;
@@ -11,6 +12,7 @@ public class Position {
     private BigDecimal invested;
     private BigDecimal currentValue;
     private BigDecimal profit;
+    private LocalDateTime quotedAt;
 
     public Position() {
     }
@@ -88,6 +90,14 @@ public class Position {
 
     public void setProfit(BigDecimal profit) {
         this.profit = profit;
+    }
+
+    public LocalDateTime getQuotedAt() {
+        return quotedAt;
+    }
+
+    public void setQuotedAt(LocalDateTime quotedAt) {
+        this.quotedAt = quotedAt;
     }
 
     @Override
