@@ -12,8 +12,9 @@ public final class BudgetService {
     private final BudgetRepository repository = new BudgetRepository();
 
     public void setBudget(long userId, long categoryId, BigDecimal limit) throws SQLException {
-        if (limit == null || limit.signum() <= 0) {
-            throw new IllegalArgumentException("Укажите положительный лимит");
+        if (limit == null || limit.signum() <= 0 || limit.precision() - limit.scale() > 16
+                || limit.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Укажите положительный лимит: до 16 цифр и 2 знаков после запятой");
         }
         if (!repository.ownsExpenseCategory(userId, categoryId)) {
             throw new IllegalArgumentException("Категория не принадлежит пользователю или имеет другой тип");

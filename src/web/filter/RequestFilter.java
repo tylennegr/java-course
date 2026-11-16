@@ -28,7 +28,9 @@ public final class RequestFilter implements Filter {
         response.setHeader("X-Frame-Options", "DENY");
         if (!request.getServletPath().startsWith("/assets/")) {
             response.setHeader("Cache-Control", "no-store");
-            if (request.getServletPath().startsWith("/operations") && sessions.userId(request) == null) {
+            String path = request.getServletPath();
+            if ((path.startsWith("/operations") || path.startsWith("/budgets"))
+                    && sessions.userId(request) == null) {
                 views.redirect(request, response, "/login");
                 return;
             }

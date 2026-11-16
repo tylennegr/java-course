@@ -11,7 +11,8 @@ import web.view.Views;
 import java.io.IOException;
 import java.sql.SQLException;
 
-@WebServlet(urlPatterns = {"/", "/calculator", "/login", "/logout", "/operations", "/operations/*"}, loadOnStartup = 1)
+@WebServlet(urlPatterns = {"/", "/calculator", "/login", "/logout", "/operations", "/operations/*",
+        "/budgets", "/budgets/*"}, loadOnStartup = 1)
 public final class FrontServlet extends HttpServlet {
     private Routes routes;
     private final Views views = new Views();

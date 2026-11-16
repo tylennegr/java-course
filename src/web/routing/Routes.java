@@ -1,6 +1,7 @@
 package web.routing;
 
 import web.controller.AuthController;
+import web.controller.BudgetsController;
 import web.controller.CalculatorController;
 import web.controller.OperationsController;
 import web.http.Controller;
@@ -14,6 +15,7 @@ public final class Routes {
         var calculator = new CalculatorController();
         var operations = new OperationsController();
         var auth = new AuthController();
+        var budgets = new BudgetsController();
         var views = new Views();
         handlers = Map.ofEntries(
                 Map.entry("GET /", (request, response) -> views.redirect(request, response, "/calculator")),
@@ -22,6 +24,8 @@ public final class Routes {
                 Map.entry("GET /login", auth::show),
                 Map.entry("POST /login", auth::login),
                 Map.entry("POST /logout", auth::logout),
+                Map.entry("GET /budgets", budgets::show),
+                Map.entry("POST /budgets/save", budgets::save),
                 Map.entry("GET /operations", operations::show),
                 Map.entry("POST /operations/save", operations::save),
                 Map.entry("POST /operations/delete", operations::delete),

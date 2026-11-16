@@ -17,6 +17,7 @@
     <nav aria-label="Основная навигация">
         <a href="${pageContext.request.contextPath}/calculator">Инвестиционный калькулятор</a>
         <a href="${pageContext.request.contextPath}/operations">Учёт операций</a>
+        <a href="${pageContext.request.contextPath}/budgets">Бюджеты</a>
     </nav>
     <c:choose>
         <c:when test="${not empty sessionScope.userId}">
