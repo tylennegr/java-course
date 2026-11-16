@@ -18,13 +18,29 @@ public final class CalculatorController {
 
     public void calculate(HttpServletRequest request, HttpServletResponse response) throws Exception {
         try {
-            BigDecimal capital = parameters.decimal(request, "capital", "Начальный капитал");
-            BigDecimal contribution = parameters.decimal(request, "contribution", "Ежемесячное пополнение");
-            int months = parameters.positiveInteger(request, "months", "Срок в месяцах");
-            BigDecimal returnRate = parameters.decimal(request, "returnRate", "Доходность");
+            InvestmentCalculator.Mode mode;
+            try {
+                mode = InvestmentCalculator.Mode.valueOf(parameters.text(request, "mode"));
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalArgumentException("Выберите режим расчёта");
+            }
+            BigDecimal capital = mode == InvestmentCalculator.Mode.CAPITAL ? BigDecimal.ZERO
+                    : parameters.decimal(request, "capital", "Начальный капитал");
+            BigDecimal contribution = mode == InvestmentCalculator.Mode.CONTRIBUTION ? BigDecimal.ZERO
+                    : parameters.decimal(request, "contribution", "Пополнение за период");
+            int months = mode == InvestmentCalculator.Mode.TERM ? 1
+                    : parameters.positiveInteger(request, "months", "Срок в месяцах");
+            BigDecimal returnRate = mode == InvestmentCalculator.Mode.RETURN ? BigDecimal.ZERO
+                    : parameters.decimal(request, "returnRate", "Доходность");
             BigDecimal inflationRate = parameters.decimal(request, "inflationRate", "Инфляция");
-            request.setAttribute("plan", calculator.calculate(capital, contribution, months, returnRate, inflationRate));
-            request.setAttribute("invested", capital.add(contribution.multiply(BigDecimal.valueOf(months))));
+            int frequency = parameters.positiveInteger(request, "frequency", "Периодичность пополнений");
+            BigDecimal target = mode == InvestmentCalculator.Mode.FUTURE ? null
+                    : parameters.decimal(request, "target", "Целевая сумма");
+            String basis = mode == InvestmentCalculator.Mode.FUTURE ? "nominal" : parameters.text(request, "basis");
+            if (!basis.equals("nominal") && !basis.equals("real"))
+                throw new IllegalArgumentException("Выберите, в каких ценах задана цель");
+            request.setAttribute("result", calculator.solve(mode, capital, contribution, months, returnRate,
+                    inflationRate, frequency, target, basis.equals("real")));
         } catch (IllegalArgumentException | ArithmeticException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("error", exception.getMessage());

@@ -24,3 +24,19 @@ document.querySelectorAll('form[data-confirm]').forEach(form => {
         if (!window.confirm(form.dataset.confirm)) event.preventDefault();
     });
 });
+
+const calculatorForm = document.getElementById('investment-calculator');
+const calculatorMode = document.getElementById('calculator-mode');
+if (calculatorForm && calculatorMode) {
+    const updateCalculatorFields = () => {
+        calculatorForm.querySelectorAll('[data-unused-mode]').forEach(label => {
+            const unused = label.dataset.unusedMode === calculatorMode.value;
+            label.querySelectorAll('input, select').forEach(input => {
+                input.disabled = unused;
+                input.required = !unused;
+            });
+        });
+    };
+    calculatorMode.addEventListener('change', updateCalculatorFields);
+    updateCalculatorFields();
+}
