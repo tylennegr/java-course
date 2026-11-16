@@ -32,7 +32,7 @@ public final class CategoryService {
     public void deleteCategory(long userId, long categoryId) throws SQLException {
         try {
             if (!repository.deleteUnused(userId, categoryId)) {
-                throw new IllegalArgumentException("Категория не найдена или используется в операциях. История операций сохранена");
+                throw new IllegalArgumentException("Категория не найдена или используется в операциях либо бюджетах. История сохранена");
             }
         } catch (SQLException exception) {
             if (exception.getErrorCode() == 1451) {

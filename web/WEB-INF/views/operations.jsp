@@ -136,7 +136,7 @@
                             <label>Название<input name="managedCategoryName" required maxlength="100" value="<c:out value='${not empty error and param.managedCategoryId == category.id.toString() and param.managedCategoryName != null ? param.managedCategoryName : category.name}' />"></label>
                             <button type="submit" class="small">Переименовать</button>
                         </form>
-                        <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций.">
+                        <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций и бюджетов.">
                             <%@ include file="fragments/hidden-fields.jspf" %>
                             <input type="hidden" name="managedCategoryId" value="${category.id}">
                             <button type="submit" class="danger small">Удалить категорию</button>
@@ -145,7 +145,7 @@
                 </div>
             </c:forEach>
         </div>
-        <p class="hint">Тип категории изменить нельзя. Удалить можно только категорию без операций.</p>
+        <p class="hint">Тип категории изменить нельзя. Удалить можно только категорию без операций и истории бюджетов.</p>
         <details ${empty categories ? 'open' : ''}>
             <summary>Добавить категорию</summary>
             <form method="post" action="${pageContext.request.contextPath}/operations/categories" class="stack">

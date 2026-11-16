@@ -37,8 +37,9 @@ public final class CategoryRepository {
     public boolean deleteUnused(long userId, long categoryId) throws SQLException {
         try (Connection connection = database.connect()) {
             return crud.delete(connection, "DELETE FROM categories WHERE id = ? AND user_id = ? "
-                    + "AND NOT EXISTS (SELECT 1 FROM finance_transactions WHERE category_id = ?)",
-                    categoryId, userId, categoryId) > 0;
+                    + "AND NOT EXISTS (SELECT 1 FROM finance_transactions WHERE category_id = ?) "
+                    + "AND NOT EXISTS (SELECT 1 FROM budgets WHERE category_id = ?)",
+                    categoryId, userId, categoryId, categoryId) > 0;
         }
     }
 }
