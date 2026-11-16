@@ -29,7 +29,7 @@ public final class RequestFilter implements Filter {
         if (!request.getServletPath().startsWith("/assets/")) {
             response.setHeader("Cache-Control", "no-store");
             String path = request.getServletPath();
-            if ((path.startsWith("/operations") || path.startsWith("/budgets"))
+            if ((path.startsWith("/operations") || path.startsWith("/budgets") || path.equals("/statistics"))
                     && sessions.userId(request) == null) {
                 views.redirect(request, response, "/login");
                 return;
