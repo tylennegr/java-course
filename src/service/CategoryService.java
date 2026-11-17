@@ -20,12 +20,12 @@ public final class CategoryService {
         return repository.findAll(userId);
     }
 
-    public void renameCategory(long userId, long categoryId, String name) throws SQLException {
+    public void updateCategory(long userId, long categoryId, String name, String kind) throws SQLException {
         if (name == null || name.isBlank() || name.trim().length() > 100) {
             throw new IllegalArgumentException("Укажите название категории длиной до 100 символов");
         }
-        if (!repository.rename(userId, categoryId, name.trim())) {
-            throw new IllegalArgumentException("Категория не найдена");
+        if (!repository.update(userId, categoryId, name.trim(), requireKind(kind))) {
+            throw new IllegalArgumentException("Категория не найдена или её тип нельзя изменить: есть операции либо история бюджетов");
         }
     }
 

@@ -126,15 +126,22 @@
         <h2>Категории</h2>
         <div class="category-list">
             <c:forEach var="category" items="${categories}">
-                <div class="list-row">
+                <div class="category-row">
                     <span class="badge ${category.kind == 'INCOME' ? 'income' : 'expense'}"><c:out value="${category.name}" /> · ${category.kind == 'INCOME' ? 'доход' : 'расход'}</span>
-                    <details ${not empty error and param.managedCategoryId == category.id.toString() ? 'open' : ''}>
+                    <details class="category-editor" ${not empty error and param.managedCategoryId == category.id.toString() ? 'open' : ''}>
                         <summary>Изменить категорию</summary>
                         <form method="post" action="${pageContext.request.contextPath}/operations/categories/rename" class="stack">
                             <%@ include file="fragments/hidden-fields.jspf" %>
                             <input type="hidden" name="managedCategoryId" value="${category.id}">
                             <label>Название<input name="managedCategoryName" required maxlength="100" value="<c:out value='${not empty error and param.managedCategoryId == category.id.toString() and param.managedCategoryName != null ? param.managedCategoryName : category.name}' />"></label>
-                            <button type="submit" class="small">Переименовать</button>
+                            <c:set var="managedCategoryKind" value="${not empty error and param.managedCategoryId == category.id.toString() and param.managedCategoryKind != null ? param.managedCategoryKind : category.kind}" />
+                            <label>Тип
+                                <select name="managedCategoryKind" required>
+                                    <option value="EXPENSE" ${managedCategoryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option>
+                                    <option value="INCOME" ${managedCategoryKind == 'INCOME' ? 'selected' : ''}>Доход</option>
+                                </select>
+                            </label>
+                            <button type="submit" class="small">Сохранить изменения</button>
                         </form>
                         <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций и бюджетов.">
                             <%@ include file="fragments/hidden-fields.jspf" %>
@@ -145,7 +152,7 @@
                 </div>
             </c:forEach>
         </div>
-        <p class="hint">Тип категории изменить нельзя. Удалить можно только категорию без операций и истории бюджетов.</p>
+        <p class="hint">Изменить тип или удалить категорию можно только при отсутствии операций и истории бюджетов. Название можно менять у любой категории.</p>
         <details ${empty categories ? 'open' : ''}>
             <summary>Добавить категорию</summary>
             <form method="post" action="${pageContext.request.contextPath}/operations/categories" class="stack">

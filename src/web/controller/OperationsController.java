@@ -108,8 +108,8 @@ public final class OperationsController {
     public void renameCategory(HttpServletRequest request, HttpServletResponse response) throws Exception {
         OperationPeriod period = periodParser.fromRequest(request);
         try {
-            categories.renameCategory(sessions.userId(request), parameters.id(request, "managedCategoryId"),
-                    parameters.text(request, "managedCategoryName"));
+            categories.updateCategory(sessions.userId(request), parameters.id(request, "managedCategoryId"),
+                    parameters.text(request, "managedCategoryName"), parameters.text(request, "managedCategoryKind"));
             redirectToPeriod(request, response, period);
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());

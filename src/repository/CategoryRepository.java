@@ -25,12 +25,15 @@ public final class CategoryRepository {
         }
     }
 
-    public boolean rename(long userId, long categoryId, String name) throws SQLException {
+    public boolean update(long userId, long categoryId, String name, String kind) throws SQLException {
         try (Connection connection = database.connect()) {
-            int changed = crud.update(connection, "UPDATE categories SET name = ? WHERE id = ? AND user_id = ?",
-                    name, categoryId, userId);
+            int changed = crud.update(connection, "UPDATE categories SET name = ?, kind = ? WHERE id = ? AND user_id = ? "
+                    + "AND (kind = ? OR (NOT EXISTS (SELECT 1 FROM finance_transactions WHERE category_id = ?) "
+                    + "AND NOT EXISTS (SELECT 1 FROM budgets WHERE category_id = ?)))",
+                    name, kind, categoryId, userId, kind, categoryId, categoryId);
             return changed > 0 || !crud.select(connection,
-                    "SELECT 1 FROM categories WHERE id = ? AND user_id = ?", row -> 1, categoryId, userId).isEmpty();
+                    "SELECT 1 FROM categories WHERE id = ? AND user_id = ? AND name = ? AND kind = ?",
+                    row -> 1, categoryId, userId, name, kind).isEmpty();
         }
     }
 
