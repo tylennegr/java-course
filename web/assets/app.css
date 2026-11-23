@@ -139,6 +139,10 @@ small {
     overflow-wrap: anywhere;
 }
 
+#operation-edit-dialog [data-edit-cancel] {
+    margin-inline-start: auto;
+}
+
 .calculator-layout {
     display: grid;
     grid-template-columns: 1.25fr 1fr;

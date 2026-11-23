@@ -42,8 +42,9 @@ public final class OperationsController {
         var totals = ledger.getTotals(userId, from, to);
         request.setAttribute("totals", totals);
         request.setAttribute("balance", totals.balance());
-        if (!parameters.text(request, "edit").isEmpty()) {
-            request.setAttribute("editing", ledger.getEntry(userId, parameters.id(request, "edit")));
+        String editParameter = Boolean.TRUE.equals(request.getAttribute("submitted")) ? "id" : "edit";
+        if (!parameters.text(request, editParameter).isEmpty()) {
+            request.setAttribute("editing", ledger.getEntry(userId, parameters.id(request, editParameter)));
         }
         views.render(request, response, "operations");
     }

@@ -19,54 +19,16 @@
     </div>
 </section>
 <section class="card">
-    <c:set var="entryId" value="${submitted ? param.id : editing.id}" />
-    <c:set var="accountId" value="${submitted ? param.accountId : editing.accountId}" />
-    <c:set var="categoryId" value="${submitted ? param.categoryId : editing.categoryId}" />
-    <c:set var="entryKind" value="${submitted ? param.kind : (empty editing ? 'EXPENSE' : editing.kind)}" />
-    <h2>${empty entryId ? 'Новая операция' : 'Редактирование операции'}</h2>
+    <h2>Новая операция</h2>
     <c:if test="${empty accounts or empty categories}">
         <p class="hint">Для добавления операции сначала создайте счёт и категорию ниже.</p>
     </c:if>
-    <form method="post" action="${pageContext.request.contextPath}/operations/save" class="form-grid" id="entry-form">
+    <form method="post" action="${pageContext.request.contextPath}/operations/save" class="form-grid" id="entry-form" data-operation-form>
         <%@ include file="fragments/hidden-fields.jspf" %>
-        <input type="hidden" name="id" value="<c:out value='${entryId}' />">
-        <label>Тип
-            <select name="kind" id="entry-kind" required>
-                <option value="EXPENSE" ${entryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option>
-                <option value="INCOME" ${entryKind == 'INCOME' ? 'selected' : ''}>Доход</option>
-            </select>
-        </label>
-        <label>Сумма, ₽
-            <input name="amount" required inputmode="decimal" maxlength="19" placeholder="0,00" value="<c:out value='${submitted ? param.amount : editing.amount}' />">
-        </label>
-        <label>Счёт
-            <select name="accountId" required>
-                <option value="">Выберите счёт</option>
-                <c:forEach var="account" items="${accounts}">
-                    <option value="${account.id}" ${accountId == account.id.toString() ? 'selected' : ''}><c:out value="${account.name}" /></option>
-                </c:forEach>
-            </select>
-        </label>
-        <label>Категория
-            <select name="categoryId" id="entry-category" required>
-                <option value="">Выберите категорию</option>
-                <c:forEach var="category" items="${categories}">
-                    <option value="${category.id}" data-kind="${category.kind}" ${categoryId == category.id.toString() ? 'selected' : ''}><c:out value="${category.name}" /></option>
-                </c:forEach>
-            </select>
-        </label>
-        <label>Дата
-            <input type="date" name="date" required value="<c:out value='${submitted ? param.date : (empty editing ? today : editing.date)}' />">
-        </label>
-        <label>Примечание
-            <input name="note" maxlength="500" value="<c:out value='${submitted ? param.note : editing.note}' />">
-        </label>
+        <c:set var="operationFormSubmitted" value="${submitted and empty editing}" />
+        <%@ include file="fragments/operation-fields.jspf" %>
         <div class="actions full-width">
-            <button type="submit" ${empty accounts or empty categories ? 'disabled' : ''}>${empty entryId ? 'Добавить операцию' : 'Сохранить изменения'}</button>
-            <c:if test="${not empty entryId}">
-                <c:url var="cancelUrl" value="/operations"><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
-                <a href="<c:out value='${cancelUrl}' />" class="button secondary">Отменить</a>
-            </c:if>
+            <button type="submit" ${empty accounts or empty categories ? 'disabled' : ''}>Добавить операцию</button>
         </div>
     </form>
 </section>
@@ -89,7 +51,11 @@
                             <td>
                                 <div class="actions row-actions">
                                     <c:url var="editUrl" value="/operations"><c:param name="edit" value="${entry.id}" /><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
-                                    <a class="button secondary small" href="<c:out value='${editUrl}' />" aria-label="Изменить операцию" title="Изменить">
+                                    <a class="button secondary small" href="<c:out value='${editUrl}' />#operation-edit-dialog"
+                                       aria-label="Изменить операцию" title="Изменить" aria-haspopup="dialog" aria-controls="operation-edit-dialog"
+                                       data-id="${entry.id}" data-kind="${entry.kind}" data-amount="${entry.amount.toPlainString()}"
+                                       data-account-id="${entry.accountId}" data-category-id="${entry.categoryId}" data-date="${entry.date}"
+                                       data-note="<c:out value='${entry.note}' />">
                                         <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#pencil" /></svg>
                                     </a>
                                     <form method="post" action="${pageContext.request.contextPath}/operations/delete" data-confirm="Удалить эту операцию?">
@@ -168,4 +134,27 @@
         </details>
     </section>
 </div>
+<c:url var="operationEditAction" value="/operations/save">
+    <c:param name="from" value="${from}" />
+    <c:param name="to" value="${to}" />
+</c:url>
+<c:url var="cancelOperationEditUrl" value="/operations"><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
+<dialog id="operation-edit-dialog" class="card edit-dialog" data-row-editor aria-labelledby="operation-edit-heading" ${not empty editing ? 'open' : ''}>
+    <h2 id="operation-edit-heading">Редактирование операции</h2>
+    <c:if test="${not empty editing and not empty error}">
+        <div class="alert error" data-edit-error role="alert"><c:out value="${error}" /></div>
+    </c:if>
+    <form method="post" action="<c:out value='${operationEditAction}' />" class="form-grid" data-operation-form>
+        <input type="hidden" name="csrf" value="${csrf}">
+        <input type="hidden" name="id" data-edit-field="id" value="${editing.id}">
+        <c:set var="operationEditForm" value="${true}" />
+        <c:set var="operationFormSubmitted" value="${submitted and not empty editing}" />
+        <c:set var="operationFormEntry" value="${editing}" />
+        <%@ include file="fragments/operation-fields.jspf" %>
+        <div class="actions full-width">
+            <button type="submit">Сохранить изменения</button>
+            <a href="<c:out value='${cancelOperationEditUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
+        </div>
+    </form>
+</dialog>
 <%@ include file="fragments/footer.jspf" %>

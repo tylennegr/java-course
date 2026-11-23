@@ -4,9 +4,9 @@ document.querySelectorAll('nav a').forEach(link => {
     if (link.pathname === window.location.pathname) link.setAttribute('aria-current', 'page');
 });
 
-const kind = document.getElementById('entry-kind');
-const category = document.getElementById('entry-category');
-if (kind && category) {
+document.querySelectorAll('form[data-operation-form]').forEach(form => {
+    const kind = form.elements.kind;
+    const category = form.elements.categoryId;
     const updateCategories = () => {
         Array.from(category.options).forEach(option => {
             const mismatch = option.dataset.kind && option.dataset.kind !== kind.value;
@@ -17,7 +17,7 @@ if (kind && category) {
     };
     kind.addEventListener('change', updateCategories);
     updateCategories();
-}
+});
 
 document.querySelectorAll('form[data-confirm]').forEach(form => {
     form.addEventListener('submit', event => {
@@ -46,8 +46,11 @@ document.querySelectorAll('dialog[data-row-editor]').forEach(dialog => {
             const action = new URL(form.action);
             action.search = new URL(link.href).search;
             form.action = action.href;
-            label.textContent = link.dataset.label;
+            if (label) label.textContent = link.dataset.label;
             fields.forEach(field => field.value = link.dataset[field.dataset.editField]);
+            fields.forEach(field => {
+                if (field.tagName === 'SELECT') field.dispatchEvent(new Event('change', {bubbles: true}));
+            });
             dialog.querySelector('[data-edit-error]')?.remove();
             editLink = link;
             dialog.showModal();
@@ -311,6 +314,7 @@ document.querySelectorAll('select:not([multiple])').forEach((select, index) => {
     menu.setAttribute('aria-labelledby', label?.id || trigger.id);
     trigger.setAttribute('aria-controls', menu.id);
     menu.hidden = true;
+    const operationDialog = select.closest('#operation-edit-dialog');
 
     function setOpen(open, focusOption = false) {
         open = open && !select.disabled;
@@ -320,11 +324,13 @@ document.querySelectorAll('select:not([multiple])').forEach((select, index) => {
         if (!open) return;
 
         const rect = wrapper.getBoundingClientRect();
-        const below = window.innerHeight - rect.bottom - 8;
-        const above = rect.top - 8;
+        const dialogBounds = operationDialog?.getBoundingClientRect();
+        const below = (dialogBounds?.bottom ?? window.innerHeight) - rect.bottom - 8;
+        const above = rect.top - (dialogBounds?.top ?? 0) - 8;
+        const maxHeight = operationDialog ? 144 : 220;
         const openAbove = below < Math.min(menu.scrollHeight, 96) && above > below;
         wrapper.classList.toggle('is-open-above', openAbove);
-        menu.style.maxHeight = `${Math.max(0, Math.min(220, openAbove ? above : below))}px`;
+        menu.style.maxHeight = `${Math.max(0, Math.min(maxHeight, openAbove ? above : below))}px`;
         if (focusOption) {
             const option = menu.querySelector('[aria-selected="true"]:not(:disabled):not([hidden])')
                 || menu.querySelector('button:not(:disabled):not([hidden])');
