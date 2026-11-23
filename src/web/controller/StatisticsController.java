@@ -2,14 +2,14 @@ package web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import service.LedgerService;
+import service.StatisticsService;
 import web.form.OperationPeriodParser;
 import web.http.Parameters;
 import web.security.Sessions;
 import web.view.Views;
 
 public final class StatisticsController {
-    private final LedgerService ledger = new LedgerService();
+    private final StatisticsService statistics = new StatisticsService();
     private final OperationPeriodParser periods = new OperationPeriodParser(new Parameters());
     private final Sessions sessions = new Sessions();
     private final Views views = new Views();
@@ -17,12 +17,12 @@ public final class StatisticsController {
     public void show(HttpServletRequest request, HttpServletResponse response) throws Exception {
         long userId = sessions.userId(request);
         var period = periods.fromRequest(request);
-        var totals = ledger.getTotals(userId, period.getFrom(), period.getTo());
+        var report = statistics.getReport(userId, period);
         request.setAttribute("from", period.getFrom());
         request.setAttribute("to", period.getTo());
-        request.setAttribute("totals", totals);
-        request.setAttribute("balance", totals.balance());
-        request.setAttribute("categoryTotals", ledger.getTotalsByCategory(userId, period.getFrom(), period.getTo()));
+        request.setAttribute("report", report);
+        request.setAttribute("totals", report.totals());
+        request.setAttribute("balance", report.totals().balance());
         views.render(request, response, "statistics");
     }
 }

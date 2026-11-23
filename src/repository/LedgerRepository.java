@@ -3,6 +3,7 @@ package repository;
 import db.CRUD;
 import db.Database;
 import model.CategoryTotal;
+import model.DatedTotals;
 import model.Entry;
 import model.Totals;
 
@@ -14,6 +15,8 @@ import java.util.List;
 import java.util.Optional;
 
 public final class LedgerRepository {
+    private static final String TOTALS = "COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amount ELSE 0 END), 0) AS income, "
+            + "COALESCE(SUM(CASE WHEN kind = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense ";
     private final Database database;
     private final CRUD crud;
 
@@ -58,12 +61,22 @@ public final class LedgerRepository {
     }
 
     public Totals getTotals(long userId, LocalDate from, LocalDate to) throws SQLException {
-        String sql = "SELECT COALESCE(SUM(CASE WHEN kind = 'INCOME' THEN amount ELSE 0 END), 0) AS income, "
-                + "COALESCE(SUM(CASE WHEN kind = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense "
-                + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ?";
+        String sql = "SELECT " + TOTALS + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ?";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, result -> new Totals(result.getBigDecimal("income"),
                     result.getBigDecimal("expense")), userId, from, to).getFirst();
+        }
+    }
+
+    public List<DatedTotals> getPeriodTotals(long userId, LocalDate from, LocalDate to, boolean monthly)
+            throws SQLException {
+        String group = monthly ? "YEAR(occurred_on), MONTH(occurred_on)" : "YEARWEEK(occurred_on, 3)";
+        String sql = "SELECT MIN(occurred_on) AS first_operation, " + TOTALS
+                + "FROM finance_transactions WHERE user_id = ? AND occurred_on BETWEEN ? AND ? "
+                + "GROUP BY " + group + " ORDER BY first_operation";
+        try (Connection connection = database.connect()) {
+            return crud.select(connection, sql, result -> new DatedTotals(result.getDate("first_operation").toLocalDate(),
+                    new Totals(result.getBigDecimal("income"), result.getBigDecimal("expense"))), userId, from, to);
         }
     }
 

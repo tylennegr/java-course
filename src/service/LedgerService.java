@@ -1,6 +1,7 @@
 package service;
 
 import model.CategoryTotal;
+import model.DatedTotals;
 import model.Entry;
 import model.Totals;
 import repository.LedgerRepository;
@@ -51,6 +52,12 @@ public final class LedgerService {
     public List<CategoryTotal> getTotalsByCategory(long userId, LocalDate from, LocalDate to) throws SQLException {
         requirePeriod(from, to);
         return repository.getTotalsByCategory(userId, from, to);
+    }
+
+    public List<DatedTotals> getPeriodTotals(long userId, LocalDate from, LocalDate to, boolean monthly)
+            throws SQLException {
+        requirePeriod(from, to);
+        return repository.getPeriodTotals(userId, from, to, monthly);
     }
 
     private void validateNote(String note) {

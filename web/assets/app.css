@@ -521,7 +521,8 @@ th {
     font-variant-numeric: tabular-nums;
 }
 
-.portfolio-allocation th:not(:last-child) {
+.portfolio-allocation th:not(:last-child),
+.statistics-categories th:not(:last-child) {
     width: 30%;
 }
 
@@ -540,6 +541,107 @@ th {
 .allocation-share .money {
     min-width: 6ch;
     text-align: right;
+}
+
+.statistics-chart-income {
+    --series-color: #2867b7;
+}
+
+.statistics-chart-expense {
+    --series-color: #be3845;
+}
+
+.statistics-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 14px;
+}
+
+.statistics-chart-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.statistics-chart-legend span::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--series-color);
+}
+
+.statistics-chart-scroll {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    margin-top: 14px;
+}
+
+.statistics-chart-track {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    padding: 4px 4px 10px;
+}
+
+.statistics-chart-period {
+    position: relative;
+    flex: 0 0 160px;
+    text-align: center;
+    scroll-snap-align: start;
+}
+
+.statistics-chart-bars {
+    display: flex;
+    justify-content: center;
+    align-items: end;
+    gap: 10px;
+    height: 180px;
+    border-bottom: 1px solid var(--border);
+}
+
+.statistics-bar {
+    width: 34px;
+    height: max(3px, var(--bar-height));
+    border-radius: 5px 5px 0 0;
+    background: var(--series-color);
+}
+
+.statistics-bar:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.statistics-bar-tooltip {
+    display: none;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    padding: 7px;
+    border-radius: 8px;
+    color: #fff;
+    background: var(--ink);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+
+.statistics-bar:hover .statistics-bar-tooltip,
+.statistics-bar:focus-visible .statistics-bar-tooltip {
+    display: grid;
+    gap: 3px;
+}
+
+.statistics-chart-label {
+    display: block;
+    padding-top: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.statistics-categories progress {
+    accent-color: var(--series-color);
 }
 
 #calculator-projection th,
