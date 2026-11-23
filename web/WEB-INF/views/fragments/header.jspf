@@ -13,7 +13,7 @@
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="${pageContext.request.contextPath}/calculator">₽ <span>Личные финансы</span></a>
+    <a class="brand" href="${pageContext.request.contextPath}/calculator"><span>Личные финансы</span></a>
     <nav aria-label="Основная навигация">
         <a href="${pageContext.request.contextPath}/calculator">Инвестиционный калькулятор</a>
         <a href="${pageContext.request.contextPath}/operations">Учёт операций</a>
