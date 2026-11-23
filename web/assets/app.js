@@ -86,6 +86,30 @@ document.querySelectorAll('#calculator-projection .projection-toggle').forEach(b
     });
 });
 
+const statisticsChart = document.querySelector('.statistics-chart-scroll');
+if (statisticsChart) {
+    const wheelPause = 200;
+    let lastPageWheel = -Infinity;
+    const isVerticalWheel = event => !event.ctrlKey && !event.metaKey && !event.shiftKey
+        && Math.abs(event.deltaY) > Math.abs(event.deltaX);
+
+    window.addEventListener('wheel', event => {
+        if (!event.defaultPrevented && isVerticalWheel(event)) lastPageWheel = event.timeStamp;
+    }, {passive: true});
+
+    statisticsChart.addEventListener('wheel', event => {
+        const mode = event.deltaMode;
+        if (!event.cancelable || !isVerticalWheel(event) || event.timeStamp - lastPageWheel < wheelPause) return;
+
+        const maxScroll = statisticsChart.scrollWidth - statisticsChart.clientWidth;
+        if (maxScroll <= 0) return;
+
+        event.preventDefault();
+        const scale = mode === 1 ? 16 : mode === 2 ? statisticsChart.clientWidth : 1;
+        statisticsChart.scrollLeft = Math.max(0, Math.min(maxScroll, statisticsChart.scrollLeft + event.deltaY * scale));
+    }, {passive: false});
+}
+
 const moexPicker = document.querySelector('[data-moex-picker]');
 if (moexPicker) {
     const board = moexPicker.elements.board;

@@ -574,7 +574,6 @@ th {
 
 .statistics-chart-scroll {
     overflow-x: auto;
-    scroll-snap-type: x proximity;
     margin-top: 14px;
 }
 
@@ -589,7 +588,6 @@ th {
     position: relative;
     flex: 0 0 160px;
     text-align: center;
-    scroll-snap-align: start;
 }
 
 .statistics-chart-bars {
