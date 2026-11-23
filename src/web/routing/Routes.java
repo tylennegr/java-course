@@ -33,6 +33,7 @@ public final class Routes {
                 Map.entry("POST /budgets/cancel", budgets::cancel),
                 Map.entry("GET /statistics", statistics::show),
                 Map.entry("GET /portfolio", portfolio::show),
+                Map.entry("GET /portfolio/instruments", portfolio::instruments),
                 Map.entry("POST /portfolio/assets", portfolio::addAsset),
                 Map.entry("POST /portfolio/positions", portfolio::savePosition),
                 Map.entry("POST /portfolio/delete", portfolio::deletePosition),

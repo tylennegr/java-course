@@ -6,6 +6,8 @@ import org.w3c.dom.Element;
 import org.xml.sax.InputSource;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -16,6 +18,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -24,13 +27,89 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 public final class MoexClient {
+    private static final String STOCK_MARKETS = "https://iss.moex.com/iss/engines/stock/markets/";
+    private static final Duration CATALOG_TTL = Duration.ofMinutes(15);
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private final Map<Board, Catalog> catalogs = new ConcurrentHashMap<>();
+
+    public enum Board {
+        TQBR("shares", "Акции, депозитарные расписки и фонды"),
+        TQOB("bonds", "Государственные облигации"),
+        TQCB("bonds", "Облигации с расчётами в рублях"),
+        TQOD("bonds", "Облигации с расчётами в долларах США"),
+        TQOE("bonds", "Облигации с расчётами в евро"),
+        TQOY("bonds", "Облигации с расчётами в юанях");
+
+        private final String market;
+        private final String label;
+
+        Board(String market, String label) {
+            this.market = market;
+            this.label = label;
+        }
+
+        public String getLabel() { return label; }
+    }
+
+    public record Instrument(String ticker, String name, String shortName, String isin, String type) {}
+
+    private record Catalog(List<Instrument> instruments, Instant expires) {}
 
     public record Result(Map<Long, MarketQuote> quotes, List<String> messages) {
+    }
+
+    public List<Instrument> instruments(Board board) throws IOException, InterruptedException {
+        Catalog cached = catalogs.get(board);
+        if (cached != null && cached.expires().isAfter(Instant.now())) {
+            return cached.instruments();
+        }
+        URI url = URI.create(STOCK_MARKETS + board.market + "/boards/" + board.name()
+                + "/securities.xml?iss.meta=off&iss.only=securities"
+                + "&securities.columns=SECID,BOARDID,SECNAME,SHORTNAME,ISIN,SECTYPE");
+        HttpRequest request = HttpRequest.newBuilder(url).timeout(Duration.ofSeconds(15)).GET().build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != 200) {
+            throw new IOException("MOEX ISS returned HTTP " + response.statusCode());
+        }
+        List<Instrument> instruments = parseInstruments(response.body(), board);
+        catalogs.put(board, new Catalog(instruments, Instant.now().plus(CATALOG_TTL)));
+        return instruments;
+    }
+
+    private List<Instrument> parseInstruments(String xml, Board board) throws IOException {
+        Document document;
+        try {
+            document = readDocument(xml);
+        } catch (Exception exception) {
+            throw new IOException("Invalid MOEX ISS catalog", exception);
+        }
+        Element securities = (Element) document.getElementsByTagName("data").item(0);
+        if (securities == null || !"securities".equals(securities.getAttribute("id"))) {
+            throw new IOException("MOEX ISS catalog is missing the securities table");
+        }
+        List<Instrument> instruments = new ArrayList<>();
+        var rows = securities.getElementsByTagName("row");
+        for (int index = 0; index < rows.getLength(); index++) {
+            Element row = (Element) rows.item(index);
+            String type = board == Board.TQBR ? switch (row.getAttribute("SECTYPE")) {
+                case "1", "2", "D" -> "STOCK";
+                case "9", "A", "B", "E", "J" -> "FUND";
+                default -> null;
+            } : "BOND";
+            String ticker = row.getAttribute("SECID");
+            String shortName = row.getAttribute("SHORTNAME");
+            String name = row.getAttribute("SECNAME");
+            if (type != null && board.name().equals(row.getAttribute("BOARDID")) && !ticker.isBlank()) {
+                instruments.add(new Instrument(ticker, name.isBlank() ? shortName : name, shortName,
+                        row.getAttribute("ISIN"), type));
+            }
+        }
+        return List.copyOf(instruments);
     }
 
     public Result fetch(List<Asset> assets) {
@@ -67,7 +146,7 @@ public final class MoexClient {
     private URI url(List<Asset> batch) {
         Asset first = batch.getFirst();
         String tickers = batch.stream().map(Asset::getTicker).collect(Collectors.joining(","));
-        return URI.create("https://iss.moex.com/iss/engines/stock/markets/" + market(first)
+        return URI.create(STOCK_MARKETS + market(first)
                 + "/boards/" + encode(first.getBoard()) + "/securities.xml?iss.meta=off&iss.only=securities,marketdata"
                 + "&securities=" + encode(tickers)
                 + "&securities.columns=SECID,BOARDID,PREVPRICE,PREVDATE,CURRENCYID,FACEVALUE,FACEUNIT"
@@ -87,13 +166,17 @@ public final class MoexClient {
                 + ": MOEX не ответил корректно. Сохранённая цена оставлена без изменений.").toList());
     }
 
-    private Result parse(String xml, List<Asset> assets) throws Exception {
+    private Document readDocument(String xml) throws Exception {
         var factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-        var document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
+        return factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
+    }
+
+    private Result parse(String xml, List<Asset> assets) throws Exception {
+        var document = readDocument(xml);
         Map<String, Element> securities = new HashMap<>();
         Map<String, Element> marketdata = new HashMap<>();
         var blocks = document.getElementsByTagName("data");

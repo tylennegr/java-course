@@ -50,6 +50,110 @@ document.querySelectorAll('#calculator-projection .projection-toggle').forEach(b
     });
 });
 
+const moexPicker = document.querySelector('[data-moex-picker]');
+if (moexPicker) {
+    const board = moexPicker.elements.board;
+    const ticker = moexPicker.elements.ticker;
+    const dropdown = moexPicker.querySelector('[data-moex-instruments]');
+    const summary = dropdown.querySelector('summary');
+    const search = moexPicker.querySelector('[data-moex-search]');
+    const status = moexPicker.querySelector('[data-moex-status]');
+    const empty = moexPicker.querySelector('[data-moex-empty]');
+    const retry = moexPicker.querySelector('[data-moex-retry]');
+    const currencyHint = moexPicker.querySelector('[data-moex-currency]');
+    const submit = moexPicker.querySelector('[type="submit"]');
+    let instruments = [];
+    let pending;
+
+    function showStatus(message) {
+        status.textContent = message;
+        status.hidden = !message;
+    }
+
+    function updateSelection() {
+        summary.textContent = ticker.selectedOptions[0]?.textContent || 'Выберите инструмент';
+        submit.disabled = !ticker.value;
+    }
+
+    function filterInstruments(selected = ticker.value) {
+        const terms = search.value.trim().toLowerCase().split(/\s+/);
+        const matches = instruments.filter(item => terms.every(term => item.searchText.includes(term)));
+        ticker.replaceChildren(...matches.map(item => new Option(item.label, item.ticker)));
+        ticker.value = selected;
+        ticker.disabled = matches.length === 0;
+        empty.hidden = matches.length > 0;
+        updateSelection();
+    }
+
+    async function loadInstruments(selected = '') {
+        pending?.abort();
+        dropdown.hidden = true;
+        dropdown.open = false;
+        retry.hidden = true;
+        currencyHint.hidden = !['TQOD', 'TQOE', 'TQOY'].includes(board.value);
+        search.value = '';
+        instruments = [];
+        filterInstruments('');
+        showStatus('');
+        if (!board.value) return;
+
+        const controller = new AbortController();
+        pending = controller;
+        const url = new URL(moexPicker.dataset.moexPicker, window.location.href);
+        url.searchParams.set('board', board.value);
+        showStatus('Загрузка инструментов MOEX…');
+        try {
+            const response = await fetch(url, {signal: controller.signal, redirect: 'error'});
+            if (!response.ok) throw new Error('MOEX catalog request failed');
+            const xml = new DOMParser().parseFromString(await response.text(), 'application/xml');
+            if (controller.signal.aborted) return;
+            if (xml.documentElement.localName !== 'instruments') throw new Error('Invalid MOEX catalog');
+            instruments = Array.from(xml.documentElement.children, row => {
+                const ticker = row.getAttribute('ticker');
+                const name = row.getAttribute('name');
+                const shortName = row.getAttribute('shortName');
+                const isin = row.getAttribute('isin');
+                return {ticker, label: `${ticker} — ${name}`, searchText: `${ticker} ${name} ${shortName} ${isin}`.toLowerCase()};
+            });
+            filterInstruments(selected);
+            dropdown.hidden = instruments.length === 0;
+            showStatus(instruments.length ? '' : 'В этом режиме MOEX не вернула инструментов.');
+        } catch (error) {
+            if (controller.signal.aborted) return;
+            showStatus('Не удалось загрузить инструменты MOEX.');
+            retry.hidden = false;
+        }
+    }
+
+    function closeDropdown() {
+        if (!ticker.value) return;
+        dropdown.open = false;
+        summary.focus();
+    }
+
+    board.addEventListener('change', () => loadInstruments());
+    retry.addEventListener('click', () => loadInstruments());
+    dropdown.addEventListener('toggle', () => {
+        if (dropdown.open) search.focus();
+    });
+    search.addEventListener('input', () => filterInstruments());
+    search.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!ticker.disabled) ticker.focus();
+        }
+    });
+    ticker.addEventListener('change', updateSelection);
+    ticker.addEventListener('click', closeDropdown);
+    ticker.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            closeDropdown();
+        }
+    });
+    loadInstruments(ticker.dataset.selected);
+}
+
 document.querySelectorAll('select:not([multiple])').forEach((select, index) => {
     if (select.size > 1) return;
 

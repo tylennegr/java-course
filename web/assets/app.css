@@ -595,6 +595,33 @@ summary {
     margin-bottom: 16px;
 }
 
+[data-moex-picker] [hidden] {
+    display: none;
+}
+
+.moex-instruments {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.moex-instruments > summary {
+    margin: 0;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.moex-instruments > label,
+.moex-instruments > select,
+.moex-instruments > p {
+    margin: 0 12px 12px;
+}
+
+.moex-instruments > select {
+    width: calc(100% - 24px);
+}
+
 .site-footer {
     max-width: 1240px;
     margin: auto;

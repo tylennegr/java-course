@@ -17,7 +17,8 @@ public final class PortfolioRepository {
 
     public long addAsset(String ticker, String board, String name, String type) throws SQLException {
         try (Connection connection = database.connect()) {
-            return crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?)",
+            return crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?) "
+                            + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
                     ticker, board, name, type);
         }
     }

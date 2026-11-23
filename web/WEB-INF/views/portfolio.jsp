@@ -3,11 +3,10 @@
 <section class="page-heading">
     <p class="eyebrow">Инвестиции</p>
     <h1>Инвестиционный портфель</h1>
-    <p>Активы, вложенные средства и результат по сохранённым котировкам.</p>
 </section>
 <c:if test="${empty error}">
     <c:choose>
-        <c:when test="${param.created == '1'}"><div class="alert success" role="status">Актив создан. Укажите количество и среднюю цену покупки, чтобы добавить его в портфель.</div></c:when>
+        <c:when test="${param.created == '1'}"><div class="alert success" role="status">Актив выбран. Укажите количество и среднюю цену покупки, чтобы добавить его в портфель.</div></c:when>
         <c:when test="${param.saved == 'position'}"><div class="alert success" role="status">Позиция сохранена</div></c:when>
         <c:when test="${param.saved == 'deleted'}"><div class="alert success" role="status">Позиция удалена</div></c:when>
         <c:when test="${param.saved == 'quote'}"><div class="alert success" role="status">Котировка сохранена. Для оценки используется цена с самой поздней датой.</div></c:when>
@@ -20,13 +19,13 @@
         <div><span>Стоимость позиций с котировками</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         <div><span>Прибыль / убыток по оценённым позициям</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
     </div>
-    <p class="hint">Котировки MOEX запрашиваются при каждом открытии страницы. Данные могут поступать с задержкой. Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
+    <p class="hint">Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
     <form method="post" action="${pageContext.request.contextPath}/portfolio/refresh">
         <input type="hidden" name="csrf" value="${csrf}">
         <button type="submit" ${empty positions ? 'disabled' : ''}>Обновить котировки MOEX</button>
     </form>
     <c:if test="${not empty quoteRefresh}">
-        <p class="hint">Проверено: <c:out value="${quoteRefresh.checkedAt.toString().replace('T', ' ')}" /> (Москва). Получено котировок: ${quoteRefresh.updated}.</p>
+        <p class="hint">Котировки обновлены <c:out value="${quoteRefreshTime}" /> (Москва).</p>
         <c:forEach var="message" items="${quoteRefresh.messages}"><p class="expense"><c:out value="${message}" /></p></c:forEach>
     </c:if>
     <c:if test="${summary.withoutQuote > 0}"><p class="expense">Позиций без котировки: ${summary.withoutQuote}. Их стоимость и прибыль не включены в оценку. Вложения в оценённые позиции: <fmt:formatNumber value="${summary.pricedInvested}" minFractionDigits="2" maxFractionDigits="2" /> ₽.</p></c:if>
@@ -43,7 +42,7 @@
                     <c:forEach var="position" items="${positions}">
                         <c:set var="asset" value="${assetDetails[position.assetId]}" />
                         <tr>
-                            <td><strong><c:out value="${asset.ticker}" /></strong> · <c:out value="${asset.board}" /><br><c:out value="${asset.name}" /><br><small>${asset.type == 'STOCK' ? 'Акция' : (asset.type == 'BOND' ? 'Облигация' : 'Фонд')}</small></td>
+                            <td><strong><c:out value="${asset.ticker}" /></strong><br><c:out value="${asset.name}" /><br><small>${asset.type == 'STOCK' ? 'Акция или ДР' : (asset.type == 'BOND' ? 'Облигация' : 'Фонд')}</small></td>
                             <td class="money"><fmt:formatNumber value="${position.quantity}" maxFractionDigits="6" /></td>
                             <td class="money"><fmt:formatNumber value="${position.averagePrice}" minFractionDigits="2" maxFractionDigits="4" /></td>
                             <td class="money"><c:choose><c:when test="${position.latestPrice != null}"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></c:when><c:otherwise>Нет котировки</c:otherwise></c:choose></td>
@@ -69,13 +68,12 @@
 </section>
 <section class="card">
     <h2>Структура портфеля</h2>
-    <p class="hint">Доли рассчитаны по текущей стоимости позиций с котировками. Неоценённые позиции указаны отдельно; если цен нет, все доли равны нулю.</p>
     <div class="table-scroll">
         <table>
             <thead><tr><th scope="col">Тип активов</th><th scope="col">Стоимость, ₽</th><th scope="col">Доля</th><th scope="col">Позиций без котировки</th></tr></thead>
             <tbody>
             <c:forEach var="slice" items="${allocation}">
-                <c:set var="typeName" value="${slice.type == 'STOCK' ? 'Акции' : (slice.type == 'BOND' ? 'Облигации' : 'Фонды')}" />
+                <c:set var="typeName" value="${slice.type == 'STOCK' ? 'Акции и ДР' : (slice.type == 'BOND' ? 'Облигации' : 'Фонды')}" />
                 <tr>
                     <td><c:out value="${typeName}" /></td>
                     <td class="money"><fmt:formatNumber value="${slice.value}" minFractionDigits="2" maxFractionDigits="2" /></td>
@@ -110,21 +108,31 @@
             </div>
         </form>
         <details ${assetSubmitted or empty assets ? 'open' : ''}>
-            <summary>Создать новый актив</summary>
-            <p class="hint">Справочник активов общий. Если актив уже есть в списке выше, выберите его.</p>
-            <form method="post" action="${pageContext.request.contextPath}/portfolio/assets" class="stack">
+            <summary>Добавить инструмент Московской биржи</summary>
+            <form method="post" action="${pageContext.request.contextPath}/portfolio/assets" class="stack"
+                  data-moex-picker="${pageContext.request.contextPath}/portfolio/instruments">
                 <input type="hidden" name="csrf" value="${csrf}">
-                <label>Тикер<input name="ticker" required maxlength="30" placeholder="SBER" value="<c:out value='${param.ticker}' />"></label>
-                <label>Режим торгов<input name="board" required maxlength="20" placeholder="TQBR" value="<c:out value='${param.board}' />"></label>
-                <label>Название<input name="assetName" required maxlength="255" value="<c:out value='${param.assetName}' />"></label>
-                <label>Тип
-                    <select name="assetType" required>
-                        <option value="STOCK" ${param.assetType == 'STOCK' ? 'selected' : ''}>Акция</option>
-                        <option value="BOND" ${param.assetType == 'BOND' ? 'selected' : ''}>Облигация</option>
-                        <option value="FUND" ${param.assetType == 'FUND' ? 'selected' : ''}>Фонд</option>
+                <label>Тип инструмента
+                    <select name="board" required>
+                        <option value="">Выберите тип инструмента</option>
+                        <c:forEach var="board" items="${moexBoards}">
+                            <option value="${board.name()}" ${param.board == board.name() ? 'selected' : ''}>${board.label} (${board.name()})</option>
+                        </c:forEach>
                     </select>
                 </label>
-                <button type="submit">Создать актив</button>
+                <p class="hint" data-moex-status role="status" hidden></p>
+                <button type="button" class="secondary" data-moex-retry hidden>Повторить загрузку</button>
+                <details class="moex-instruments" data-moex-instruments hidden>
+                    <summary>Выберите инструмент</summary>
+                    <label>Поиск по тикеру, названию или ISIN
+                        <input type="search" data-moex-search autocomplete="off">
+                    </label>
+                    <select name="ticker" aria-label="Инструменты Московской биржи" size="7" required disabled
+                            data-selected="<c:out value='${param.ticker}' />"></select>
+                    <p class="hint" data-moex-empty role="status" hidden>По вашему запросу ничего не найдено.</p>
+                </details>
+                <p class="hint" data-moex-currency hidden>Для валютных облигаций можно ввести котировку в рублях вручную.</p>
+                <button type="submit" disabled>Выбрать для позиции</button>
             </form>
         </details>
     </section>
