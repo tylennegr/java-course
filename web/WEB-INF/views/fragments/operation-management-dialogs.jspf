@@ -1,0 +1,59 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="accountCreateFailed" value="${formErrorPath == '/accounts'}" />
+<dialog id="account-create-dialog" class="card edit-dialog" data-create-dialog aria-labelledby="account-create-heading" ${accountCreateFailed ? 'open' : ''}>
+    <h2 id="account-create-heading">Добавить счёт</h2>
+    <c:if test="${accountCreateFailed}"><div class="alert error" role="alert"><c:out value="${error}" /></div></c:if>
+    <form method="post" action="${pageContext.request.contextPath}/operations/accounts" class="stack">
+        <%@ include file="hidden-fields.jspf" %>
+        <label>Название<input name="accountName" required maxlength="100" autofocus value="<c:out value='${param.accountName}' />"></label>
+        <label>Начальный баланс, ₽<input name="initialBalance" required inputmode="decimal" maxlength="20"
+                value="<c:out value='${accountCreateFailed ? param.initialBalance : "0"}' />"></label>
+        <div class="actions">
+            <button type="submit">Создать счёт</button>
+            <a href="<c:out value='${operationsUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
+        </div>
+    </form>
+</dialog>
+
+<c:set var="categoryCreateFailed" value="${formErrorPath == '/categories'}" />
+<dialog id="category-create-dialog" class="card edit-dialog" data-create-dialog aria-labelledby="category-create-heading" ${categoryCreateFailed ? 'open' : ''}>
+    <h2 id="category-create-heading">Добавить категорию</h2>
+    <c:if test="${categoryCreateFailed}"><div class="alert error" role="alert"><c:out value="${error}" /></div></c:if>
+    <form method="post" action="${pageContext.request.contextPath}/operations/categories" class="stack">
+        <%@ include file="hidden-fields.jspf" %>
+        <label>Название<input name="categoryName" required maxlength="100" autofocus value="<c:out value='${param.categoryName}' />"></label>
+        <label>Тип
+            <select name="categoryKind" required>
+                <option value="EXPENSE" ${param.categoryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option>
+                <option value="INCOME" ${param.categoryKind == 'INCOME' ? 'selected' : ''}>Доход</option>
+            </select>
+        </label>
+        <div class="actions">
+            <button type="submit">Создать категорию</button>
+            <a href="<c:out value='${operationsUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
+        </div>
+    </form>
+</dialog>
+
+<c:set var="categoryEditFailed" value="${formErrorPath == '/categories/rename' and not empty editingCategory}" />
+<c:set var="categoryEditKind" value="${categoryEditFailed ? param.managedCategoryKind : editingCategory.kind}" />
+<dialog id="category-edit-dialog" class="card edit-dialog" data-row-editor aria-labelledby="category-edit-heading" ${not empty editingCategory ? 'open' : ''}>
+    <h2 id="category-edit-heading">Редактирование категории</h2>
+    <c:if test="${categoryEditFailed}"><div class="alert error" data-edit-error role="alert"><c:out value="${error}" /></div></c:if>
+    <form method="post" action="${pageContext.request.contextPath}/operations/categories/rename" class="stack">
+        <%@ include file="hidden-fields.jspf" %>
+        <input type="hidden" name="managedCategoryId" data-edit-field="id" value="${editingCategory.id}">
+        <label>Название<input name="managedCategoryName" data-edit-field="name" required maxlength="100" autofocus
+                value="<c:out value='${categoryEditFailed ? param.managedCategoryName : editingCategory.name}' />"></label>
+        <label>Тип
+            <select name="managedCategoryKind" data-edit-field="kind" required>
+                <option value="EXPENSE" ${categoryEditKind == 'EXPENSE' ? 'selected' : ''}>Расход</option>
+                <option value="INCOME" ${categoryEditKind == 'INCOME' ? 'selected' : ''}>Доход</option>
+            </select>
+        </label>
+        <div class="actions">
+            <button type="submit">Сохранить изменения</button>
+            <a href="<c:out value='${operationsUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
+        </div>
+    </form>
+</dialog>

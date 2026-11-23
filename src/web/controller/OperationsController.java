@@ -46,6 +46,11 @@ public final class OperationsController {
         if (!parameters.text(request, editParameter).isEmpty()) {
             request.setAttribute("editing", ledger.getEntry(userId, parameters.id(request, editParameter)));
         }
+        String categoryParameter = "/categories/rename".equals(request.getAttribute("formErrorPath"))
+                ? "managedCategoryId" : "editCategory";
+        String categoryId = parameters.text(request, categoryParameter);
+        categoryList.stream().filter(category -> Long.toString(category.getId()).equals(categoryId))
+                .findFirst().ifPresent(category -> request.setAttribute("editingCategory", category));
         views.render(request, response, "operations");
     }
 
@@ -132,6 +137,7 @@ public final class OperationsController {
     private void formError(HttpServletRequest request, HttpServletResponse response, String message) throws Exception {
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         request.setAttribute("error", message);
+        request.setAttribute("formErrorPath", request.getPathInfo());
         request.setAttribute("submitted", "/save".equals(request.getPathInfo()));
         show(request, response);
     }

@@ -25,13 +25,13 @@ document.querySelectorAll('form[data-confirm]').forEach(form => {
     });
 });
 
-document.querySelectorAll('dialog[data-row-editor]').forEach(dialog => {
+document.querySelectorAll('dialog[data-row-editor], dialog[data-create-dialog]').forEach(dialog => {
     if (!dialog.showModal) return;
 
     const form = dialog.querySelector('form');
     const label = dialog.querySelector('[data-edit-label]');
     const fields = form.querySelectorAll('[data-edit-field]');
-    let editLink;
+    let opener;
 
     if (dialog.open) {
         dialog.removeAttribute('open');
@@ -52,17 +52,24 @@ document.querySelectorAll('dialog[data-row-editor]').forEach(dialog => {
                 if (field.tagName === 'SELECT') field.dispatchEvent(new Event('change', {bubbles: true}));
             });
             dialog.querySelector('[data-edit-error]')?.remove();
-            editLink = link;
+            opener = link;
+            dialog.showModal();
+        });
+    });
+
+    document.querySelectorAll(`button[aria-controls="${dialog.id}"]`).forEach(button => {
+        button.addEventListener('click', () => {
+            opener = button;
             dialog.showModal();
         });
     });
 
     dialog.querySelector('[data-edit-cancel]').addEventListener('click', event => {
-        if (!editLink) return;
+        if (!opener) return;
         event.preventDefault();
         dialog.close();
     });
-    dialog.addEventListener('close', () => editLink?.focus());
+    dialog.addEventListener('close', () => opener?.focus());
 });
 
 const calculatorForm = document.getElementById('investment-calculator');

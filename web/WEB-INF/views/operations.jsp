@@ -82,63 +82,58 @@
             <div class="list-row"><span><c:out value="${account.name}" /></span><strong><fmt:formatNumber value="${account.balance}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         </c:forEach>
         <p class="hint">Остатки по счетам учитывают все операции, независимо от выбранного периода.</p>
-        <details ${empty accounts ? 'open' : ''}>
-            <summary>Добавить счёт</summary>
-            <form method="post" action="${pageContext.request.contextPath}/operations/accounts" class="stack">
-                <%@ include file="fragments/hidden-fields.jspf" %>
-                <label>Название<input name="accountName" required maxlength="100" value="<c:out value='${param.accountName}' />"></label>
-                <label>Начальный баланс, ₽<input name="initialBalance" required inputmode="decimal" maxlength="20" value="<c:out value='${empty param.initialBalance ? "0" : param.initialBalance}' />"></label>
-                <button type="submit">Создать счёт</button>
-            </form>
-        </details>
+        <button type="button" aria-haspopup="dialog" aria-controls="account-create-dialog">Добавить счёт</button>
     </section>
     <section class="card">
         <h2>Категории</h2>
-        <div class="category-list">
-            <c:forEach var="category" items="${categories}">
-                <div class="category-row">
-                    <span class="badge ${category.kind == 'INCOME' ? 'income' : 'expense'}"><c:out value="${category.name}" /> · ${category.kind == 'INCOME' ? 'доход' : 'расход'}</span>
-                    <details class="category-editor" ${not empty error and param.managedCategoryId == category.id.toString() ? 'open' : ''}>
-                        <summary>Изменить категорию</summary>
-                        <form method="post" action="${pageContext.request.contextPath}/operations/categories/rename" class="stack">
-                            <%@ include file="fragments/hidden-fields.jspf" %>
-                            <input type="hidden" name="managedCategoryId" value="${category.id}">
-                            <label>Название<input name="managedCategoryName" required maxlength="100" value="<c:out value='${not empty error and param.managedCategoryId == category.id.toString() and param.managedCategoryName != null ? param.managedCategoryName : category.name}' />"></label>
-                            <c:set var="managedCategoryKind" value="${not empty error and param.managedCategoryId == category.id.toString() and param.managedCategoryKind != null ? param.managedCategoryKind : category.kind}" />
-                            <label>Тип
-                                <select name="managedCategoryKind" required>
-                                    <option value="EXPENSE" ${managedCategoryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option>
-                                    <option value="INCOME" ${managedCategoryKind == 'INCOME' ? 'selected' : ''}>Доход</option>
-                                </select>
-                            </label>
-                            <button type="submit" class="small">Сохранить изменения</button>
-                        </form>
-                        <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций и бюджетов.">
-                            <%@ include file="fragments/hidden-fields.jspf" %>
-                            <input type="hidden" name="managedCategoryId" value="${category.id}">
-                            <button type="submit" class="delete-button small">Удалить категорию</button>
-                        </form>
-                    </details>
+        <c:choose>
+            <c:when test="${empty categories}"><p class="empty-state">Категорий пока нет.</p></c:when>
+            <c:otherwise>
+                <div class="table-scroll">
+                    <table id="category-table">
+                        <thead><tr><th scope="col">Название</th><th scope="col">Тип</th><th scope="col">Действия</th></tr></thead>
+                        <tbody>
+                        <c:forEach var="category" items="${categories}">
+                            <tr>
+                                <td><c:out value="${category.name}" /></td>
+                                <td><span class="badge ${category.kind == 'INCOME' ? 'income' : 'expense'}">${category.kind == 'INCOME' ? 'Доход' : 'Расход'}</span></td>
+                                <td>
+                                    <div class="actions row-actions">
+                                        <c:url var="categoryEditUrl" value="/operations">
+                                            <c:param name="editCategory" value="${category.id}" />
+                                            <c:param name="from" value="${from}" />
+                                            <c:param name="to" value="${to}" />
+                                        </c:url>
+                                        <a class="button secondary small" href="<c:out value='${categoryEditUrl}' />#category-edit-dialog"
+                                           aria-label="Изменить категорию" title="Изменить" aria-haspopup="dialog" aria-controls="category-edit-dialog"
+                                           data-id="${category.id}" data-name="<c:out value='${category.name}' />" data-kind="${category.kind}">
+                                            <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#pencil" /></svg>
+                                        </a>
+                                        <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций и бюджетов.">
+                                            <%@ include file="fragments/hidden-fields.jspf" %>
+                                            <input type="hidden" name="managedCategoryId" value="${category.id}">
+                                            <button type="submit" class="delete-button small" aria-label="Удалить категорию" title="Удалить">
+                                                <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#close" /></svg>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                        </tbody>
+                    </table>
                 </div>
-            </c:forEach>
-        </div>
+            </c:otherwise>
+        </c:choose>
         <p class="hint">Изменить тип или удалить категорию можно только при отсутствии операций и истории бюджетов. Название можно менять у любой категории.</p>
-        <details ${empty categories ? 'open' : ''}>
-            <summary>Добавить категорию</summary>
-            <form method="post" action="${pageContext.request.contextPath}/operations/categories" class="stack">
-                <%@ include file="fragments/hidden-fields.jspf" %>
-                <label>Название<input name="categoryName" required maxlength="100" value="<c:out value='${param.categoryName}' />"></label>
-                <label>Тип<select name="categoryKind"><option value="EXPENSE" ${param.categoryKind == 'EXPENSE' ? 'selected' : ''}>Расход</option><option value="INCOME" ${param.categoryKind == 'INCOME' ? 'selected' : ''}>Доход</option></select></label>
-                <button type="submit">Создать категорию</button>
-            </form>
-        </details>
+        <button type="button" aria-haspopup="dialog" aria-controls="category-create-dialog">Добавить категорию</button>
     </section>
 </div>
 <c:url var="operationEditAction" value="/operations/save">
     <c:param name="from" value="${from}" />
     <c:param name="to" value="${to}" />
 </c:url>
-<c:url var="cancelOperationEditUrl" value="/operations"><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
+<c:url var="operationsUrl" value="/operations"><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
 <dialog id="operation-edit-dialog" class="card edit-dialog" data-row-editor aria-labelledby="operation-edit-heading" ${not empty editing ? 'open' : ''}>
     <h2 id="operation-edit-heading">Редактирование операции</h2>
     <c:if test="${not empty editing and not empty error}">
@@ -153,8 +148,9 @@
         <%@ include file="fragments/operation-fields.jspf" %>
         <div class="actions full-width">
             <button type="submit">Сохранить изменения</button>
-            <a href="<c:out value='${cancelOperationEditUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
+            <a href="<c:out value='${operationsUrl}' />" class="button secondary" data-edit-cancel>Отменить</a>
         </div>
     </form>
 </dialog>
+<%@ include file="fragments/operation-management-dialogs.jspf" %>
 <%@ include file="fragments/footer.jspf" %>
