@@ -14,8 +14,8 @@
 <section class="card">
     <h2>Оценка портфеля</h2>
     <div class="summary">
+        <div><span>Стоимость портфеля</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         <div><span>Всего вложено</span><strong><fmt:formatNumber value="${summary.invested}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
-        <div><span>Стоимость позиций с котировками</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         <div><span>Прибыль / убыток по оценённым позициям</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
     </div>
     <p class="hint">Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
