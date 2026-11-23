@@ -30,15 +30,25 @@ public final class BudgetRepository {
     }
 
     public boolean cancelBudget(long userId, long categoryId, LocalDate effectiveDate) throws SQLException {
+        return changeActiveBudget(userId, categoryId, effectiveDate, null, false);
+    }
+
+    public boolean updateBudget(long userId, long categoryId, LocalDate effectiveDate, BigDecimal limit)
+            throws SQLException {
+        return changeActiveBudget(userId, categoryId, effectiveDate, limit, true);
+    }
+
+    private boolean changeActiveBudget(long userId, long categoryId, LocalDate effectiveDate, BigDecimal limit,
+                                       boolean active) throws SQLException {
         String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount, is_active) "
-                + "SELECT b.user_id, b.category_id, ?, b.limit_amount, FALSE FROM budgets b "
+                + "SELECT b.user_id, b.category_id, ?, COALESCE(?, b.limit_amount), ? FROM budgets b "
                 + "JOIN categories c ON c.id = b.category_id AND c.user_id = b.user_id AND c.kind = 'EXPENSE' "
                 + "WHERE b.user_id = ? AND b.category_id = ? AND b.is_active = TRUE "
                 + "AND b.month_start = (SELECT MAX(b2.month_start) FROM budgets b2 "
                 + "WHERE b2.user_id = b.user_id AND b2.category_id = b.category_id AND b2.month_start <= ?) "
-                + "ON DUPLICATE KEY UPDATE is_active = FALSE";
+                + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount), is_active = VALUES(is_active)";
         try (Connection connection = database.connect()) {
-            return crud.update(connection, sql, effectiveDate, userId, categoryId, effectiveDate) > 0;
+            return crud.update(connection, sql, effectiveDate, limit, active, userId, categoryId, effectiveDate) > 0;
         }
     }
 

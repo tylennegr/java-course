@@ -49,7 +49,7 @@
                             <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
                                 <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"
-                                   aria-label="Изменить позицию" title="Изменить" aria-haspopup="dialog" data-position-edit
+                                   aria-label="Изменить позицию" title="Изменить" aria-haspopup="dialog" aria-controls="position-edit-dialog"
                                    data-label="<c:out value='${asset.ticker} — ${asset.name}' />"
                                    data-quantity="${position.quantity.toPlainString()}"
                                    data-price="${position.averagePrice.toPlainString()}">
@@ -146,19 +146,19 @@
 <c:url var="positionEditAction" value="/portfolio/positions">
     <c:if test="${not empty editing}"><c:param name="edit" value="${editing.assetId}" /></c:if>
 </c:url>
-<dialog id="position-edit-dialog" class="card position-edit-dialog" aria-labelledby="position-edit-heading" ${not empty editing ? 'open' : ''}>
+<dialog id="position-edit-dialog" class="card edit-dialog" data-row-editor aria-labelledby="position-edit-heading" ${not empty editing ? 'open' : ''}>
     <h2 id="position-edit-heading">Редактирование позиции</h2>
-    <p data-position-label><c:if test="${not empty editing}"><c:out value="${editedAsset.ticker} — ${editedAsset.name}" /></c:if></p>
+    <p data-edit-label><c:if test="${not empty editing}"><c:out value="${editedAsset.ticker} — ${editedAsset.name}" /></c:if></p>
     <c:if test="${not empty editing and not empty error}">
-        <div class="alert error" data-position-error role="alert"><c:out value="${error}" /></div>
+        <div class="alert error" data-edit-error role="alert"><c:out value="${error}" /></div>
     </c:if>
     <form method="post" action="<c:out value='${positionEditAction}' />" class="stack">
         <input type="hidden" name="csrf" value="${csrf}">
-        <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" autofocus value="<c:out value='${not empty editing and positionSubmitted ? param.quantity : editing.quantity}' />"></label>
-        <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${not empty editing and positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
+        <label>Количество<input name="quantity" data-edit-field="quantity" required inputmode="decimal" maxlength="19" autofocus value="<c:out value='${not empty editing and positionSubmitted ? param.quantity : editing.quantity}' />"></label>
+        <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" data-edit-field="price" required inputmode="decimal" maxlength="19" value="<c:out value='${not empty editing and positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
         <div class="actions">
             <button type="submit">Сохранить изменения</button>
-            <a class="button secondary" href="${pageContext.request.contextPath}/portfolio" data-position-cancel>Отменить</a>
+            <a class="button secondary" href="${pageContext.request.contextPath}/portfolio" data-edit-cancel>Отменить</a>
         </div>
     </form>
 </dialog>

@@ -25,18 +25,20 @@ document.querySelectorAll('form[data-confirm]').forEach(form => {
     });
 });
 
-const positionDialog = document.getElementById('position-edit-dialog');
-if (positionDialog?.showModal) {
-    const form = positionDialog.querySelector('form');
-    const assetLabel = positionDialog.querySelector('[data-position-label]');
+document.querySelectorAll('dialog[data-row-editor]').forEach(dialog => {
+    if (!dialog.showModal) return;
+
+    const form = dialog.querySelector('form');
+    const label = dialog.querySelector('[data-edit-label]');
+    const fields = form.querySelectorAll('[data-edit-field]');
     let editLink;
 
-    if (positionDialog.open) {
-        positionDialog.removeAttribute('open');
-        positionDialog.showModal();
+    if (dialog.open) {
+        dialog.removeAttribute('open');
+        dialog.showModal();
     }
 
-    document.querySelectorAll('[data-position-edit]').forEach(link => {
+    document.querySelectorAll(`a[aria-controls="${dialog.id}"]`).forEach(link => {
         link.addEventListener('click', event => {
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -44,22 +46,21 @@ if (positionDialog?.showModal) {
             const action = new URL(form.action);
             action.search = new URL(link.href).search;
             form.action = action.href;
-            assetLabel.textContent = link.dataset.label;
-            form.elements.quantity.value = link.dataset.quantity;
-            form.elements.averagePrice.value = link.dataset.price;
-            positionDialog.querySelector('[data-position-error]')?.remove();
+            label.textContent = link.dataset.label;
+            fields.forEach(field => field.value = link.dataset[field.dataset.editField]);
+            dialog.querySelector('[data-edit-error]')?.remove();
             editLink = link;
-            positionDialog.showModal();
+            dialog.showModal();
         });
     });
 
-    positionDialog.querySelector('[data-position-cancel]').addEventListener('click', event => {
+    dialog.querySelector('[data-edit-cancel]').addEventListener('click', event => {
         if (!editLink) return;
         event.preventDefault();
-        positionDialog.close();
+        dialog.close();
     });
-    positionDialog.addEventListener('close', () => editLink?.focus());
-}
+    dialog.addEventListener('close', () => editLink?.focus());
+});
 
 const calculatorForm = document.getElementById('investment-calculator');
 const calculatorMode = document.getElementById('calculator-mode');
