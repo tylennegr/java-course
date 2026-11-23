@@ -51,7 +51,7 @@
             <select name="categoryId" id="entry-category" required>
                 <option value="">Выберите категорию</option>
                 <c:forEach var="category" items="${categories}">
-                    <option value="${category.id}" data-kind="${category.kind}" ${categoryId == category.id.toString() ? 'selected' : ''}><c:out value="${category.name}" /> (${category.kind == 'INCOME' ? 'доход' : 'расход'})</option>
+                    <option value="${category.id}" data-kind="${category.kind}" ${categoryId == category.id.toString() ? 'selected' : ''}><c:out value="${category.name}" /></option>
                 </c:forEach>
             </select>
         </label>
