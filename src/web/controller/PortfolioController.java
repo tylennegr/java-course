@@ -12,10 +12,7 @@ import web.view.Views;
 import javax.xml.stream.XMLOutputFactory;
 import java.io.IOException;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -43,7 +40,6 @@ public final class PortfolioController {
         request.setAttribute("positions", positions);
         request.setAttribute("allocation", portfolio.getAllocation(positions, assets));
         request.setAttribute("summary", portfolio.getSummary(userId));
-        request.setAttribute("now", LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES));
         long editingId = parameters.text(request, "edit").isEmpty() ? 0 : parameters.id(request, "edit");
         if (editingId != 0) {
             request.setAttribute("editing", positions.stream().filter(position -> position.getAssetId() == editingId)
@@ -132,23 +128,6 @@ public final class PortfolioController {
         try {
             portfolio.deletePosition(sessions.userId(request), parameters.id(request, "assetId"));
             views.redirect(request, response, "/portfolio?saved=deleted");
-        } catch (IllegalArgumentException exception) {
-            formError(request, response, exception.getMessage());
-        }
-    }
-
-    public void saveQuote(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        request.setAttribute("quoteSubmitted", true);
-        try {
-            LocalDateTime quotedAt;
-            try {
-                quotedAt = LocalDateTime.parse(parameters.text(request, "quotedAt"));
-            } catch (DateTimeParseException exception) {
-                throw new IllegalArgumentException("Укажите корректные дату и время котировки");
-            }
-            portfolio.saveQuote(sessions.userId(request), parameters.id(request, "quoteAssetId"), quotedAt,
-                    parameters.decimal(request, "price", "Цена котировки"));
-            views.redirect(request, response, "/portfolio?saved=quote");
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
         }

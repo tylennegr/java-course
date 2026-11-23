@@ -10,7 +10,6 @@ import repository.PortfolioRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -56,21 +55,6 @@ public final class PortfolioService {
         if (repository.deletePosition(userId, assetId) == 0) {
             throw new IllegalArgumentException("Позиция не найдена");
         }
-    }
-
-    public void saveQuote(long assetId, LocalDateTime quotedAt, BigDecimal price) throws SQLException {
-        if (quotedAt == null || quotedAt.getYear() < 1000 || quotedAt.getYear() > 9999
-                || !fitsDecimal(price, 14, 4) || price.signum() <= 0) {
-            throw new IllegalArgumentException("Укажите время (1000–9999 годы) и положительную цену: до 14 цифр и 4 дробных знаков");
-        }
-        repository.saveQuote(assetId, quotedAt, price);
-    }
-
-    public void saveQuote(long userId, long assetId, LocalDateTime quotedAt, BigDecimal price) throws SQLException {
-        if (!repository.ownsPosition(userId, assetId)) {
-            throw new IllegalArgumentException("Добавьте актив в свой портфель перед сохранением котировки");
-        }
-        saveQuote(assetId, quotedAt, price);
     }
 
     private boolean fitsDecimal(BigDecimal value, int integerDigits, int fractionDigits) {

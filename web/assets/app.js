@@ -60,7 +60,6 @@ if (moexPicker) {
     const status = moexPicker.querySelector('[data-moex-status]');
     const empty = moexPicker.querySelector('[data-moex-empty]');
     const retry = moexPicker.querySelector('[data-moex-retry]');
-    const currencyHint = moexPicker.querySelector('[data-moex-currency]');
     const submit = moexPicker.querySelector('[type="submit"]');
     let instruments = [];
     let pending;
@@ -90,7 +89,6 @@ if (moexPicker) {
         dropdown.hidden = true;
         dropdown.open = false;
         retry.hidden = true;
-        currencyHint.hidden = !['TQOD', 'TQOE', 'TQOY'].includes(board.value);
         search.value = '';
         instruments = [];
         filterInstruments('');

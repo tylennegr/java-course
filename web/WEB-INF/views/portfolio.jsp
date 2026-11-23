@@ -9,7 +9,6 @@
         <c:when test="${param.created == '1'}"><div class="alert success" role="status">Актив выбран. Укажите количество и среднюю цену покупки, чтобы добавить его в портфель.</div></c:when>
         <c:when test="${param.saved == 'position'}"><div class="alert success" role="status">Позиция сохранена</div></c:when>
         <c:when test="${param.saved == 'deleted'}"><div class="alert success" role="status">Позиция удалена</div></c:when>
-        <c:when test="${param.saved == 'quote'}"><div class="alert success" role="status">Котировка сохранена. Для оценки используется цена с самой поздней датой.</div></c:when>
     </c:choose>
 </c:if>
 <section class="card">
@@ -85,75 +84,53 @@
         </table>
     </div>
 </section>
-<div class="two-columns">
-    <section class="card" id="position-form">
-        <h2>${empty editing ? 'Добавить или изменить позицию' : 'Редактирование позиции'}</h2>
-        <p class="hint">Сохранение заменяет количество и среднюю цену выбранного актива в вашем портфеле.</p>
-        <c:set var="selectedAsset" value="${positionSubmitted or empty editing ? param.assetId : editing.assetId}" />
-        <form method="post" action="${pageContext.request.contextPath}/portfolio/positions" class="stack">
+<section class="card" id="position-form">
+    <h2>${empty editing ? 'Добавить или изменить позицию' : 'Редактирование позиции'}</h2>
+    <p class="hint">Сохранение заменяет количество и среднюю цену выбранного актива в вашем портфеле.</p>
+    <c:set var="selectedAsset" value="${positionSubmitted or empty editing ? param.assetId : editing.assetId}" />
+    <form method="post" action="${pageContext.request.contextPath}/portfolio/positions" class="stack">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <label>Актив
+            <select name="assetId" required>
+                <option value="">Выберите актив</option>
+                <c:forEach var="asset" items="${assets}">
+                    <option value="${asset.id}" ${selectedAsset == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
+                </c:forEach>
+            </select>
+        </label>
+        <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.quantity : editing.quantity}' />"></label>
+        <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
+        <div class="actions">
+            <button type="submit" ${empty assets ? 'disabled' : ''}>Сохранить позицию</button>
+            <c:if test="${not empty editing}"><a class="button secondary" href="${pageContext.request.contextPath}/portfolio">Отменить</a></c:if>
+        </div>
+    </form>
+    <details ${assetSubmitted or empty assets ? 'open' : ''}>
+        <summary>Добавить инструмент Московской биржи</summary>
+        <form method="post" action="${pageContext.request.contextPath}/portfolio/assets" class="stack"
+              data-moex-picker="${pageContext.request.contextPath}/portfolio/instruments">
             <input type="hidden" name="csrf" value="${csrf}">
-            <label>Актив
-                <select name="assetId" required>
-                    <option value="">Выберите актив</option>
-                    <c:forEach var="asset" items="${assets}">
-                        <option value="${asset.id}" ${selectedAsset == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
+            <label>Тип инструмента
+                <select name="board" required>
+                    <option value="">Выберите тип инструмента</option>
+                    <c:forEach var="board" items="${moexBoards}">
+                        <option value="${board.name()}" ${param.board == board.name() ? 'selected' : ''}>${board.label} (${board.name()})</option>
                     </c:forEach>
                 </select>
             </label>
-            <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.quantity : editing.quantity}' />"></label>
-            <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
-            <div class="actions">
-                <button type="submit" ${empty assets ? 'disabled' : ''}>Сохранить позицию</button>
-                <c:if test="${not empty editing}"><a class="button secondary" href="${pageContext.request.contextPath}/portfolio">Отменить</a></c:if>
-            </div>
-        </form>
-        <details ${assetSubmitted or empty assets ? 'open' : ''}>
-            <summary>Добавить инструмент Московской биржи</summary>
-            <form method="post" action="${pageContext.request.contextPath}/portfolio/assets" class="stack"
-                  data-moex-picker="${pageContext.request.contextPath}/portfolio/instruments">
-                <input type="hidden" name="csrf" value="${csrf}">
-                <label>Тип инструмента
-                    <select name="board" required>
-                        <option value="">Выберите тип инструмента</option>
-                        <c:forEach var="board" items="${moexBoards}">
-                            <option value="${board.name()}" ${param.board == board.name() ? 'selected' : ''}>${board.label} (${board.name()})</option>
-                        </c:forEach>
-                    </select>
+            <p class="hint" data-moex-status role="status" hidden></p>
+            <button type="button" class="secondary" data-moex-retry hidden>Повторить загрузку</button>
+            <details class="moex-instruments" data-moex-instruments hidden>
+                <summary>Выберите инструмент</summary>
+                <label>Поиск по тикеру, названию или ISIN
+                    <input type="search" data-moex-search autocomplete="off">
                 </label>
-                <p class="hint" data-moex-status role="status" hidden></p>
-                <button type="button" class="secondary" data-moex-retry hidden>Повторить загрузку</button>
-                <details class="moex-instruments" data-moex-instruments hidden>
-                    <summary>Выберите инструмент</summary>
-                    <label>Поиск по тикеру, названию или ISIN
-                        <input type="search" data-moex-search autocomplete="off">
-                    </label>
-                    <select name="ticker" aria-label="Инструменты Московской биржи" size="7" required disabled
-                            data-selected="<c:out value='${param.ticker}' />"></select>
-                    <p class="hint" data-moex-empty role="status" hidden>По вашему запросу ничего не найдено.</p>
-                </details>
-                <p class="hint" data-moex-currency hidden>Для валютных облигаций можно ввести котировку в рублях вручную.</p>
-                <button type="submit" disabled>Выбрать для позиции</button>
-            </form>
-        </details>
-    </section>
-    <section class="card">
-        <h2>Ввести котировку вручную</h2>
-        <p class="hint">Выберите актив из своего портфеля. Котировки общие для всех портфелей; сохранение цены на ту же дату и время заменяет прежнюю запись.</p>
-        <c:if test="${empty positions}"><p class="empty-state">Сначала добавьте позицию в портфель.</p></c:if>
-        <form method="post" action="${pageContext.request.contextPath}/portfolio/quotes" class="stack">
-            <input type="hidden" name="csrf" value="${csrf}">
-            <label>Актив
-                <select name="quoteAssetId" required>
-                    <option value="">Выберите актив</option>
-                    <c:forEach var="position" items="${positions}">
-                        <option value="${position.assetId}" ${param.quoteAssetId == position.assetId.toString() ? 'selected' : ''}><c:out value="${position.ticker}" /> · <c:out value="${assetDetails[position.assetId].board}" /></option>
-                    </c:forEach>
-                </select>
-            </label>
-            <label>Дата и время котировки<input type="datetime-local" name="quotedAt" required step="1" min="1000-01-01T00:00" max="9999-12-31T23:59:59" value="<c:out value='${quoteSubmitted ? param.quotedAt : now}' />"></label>
-            <label>Цена за бумагу, ₽ (для облигаций — без НКД)<input name="price" required inputmode="decimal" maxlength="19" value="<c:out value='${param.price}' />"></label>
-            <button type="submit" ${empty positions ? 'disabled' : ''}>Сохранить котировку</button>
+                <select name="ticker" aria-label="Инструменты Московской биржи" size="7" required disabled
+                        data-selected="<c:out value='${param.ticker}' />"></select>
+                <p class="hint" data-moex-empty role="status" hidden>По вашему запросу ничего не найдено.</p>
+            </details>
+            <button type="submit" disabled>Выбрать для позиции</button>
         </form>
-    </section>
-</div>
+    </details>
+</section>
 <%@ include file="fragments/footer.jspf" %>

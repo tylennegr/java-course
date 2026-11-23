@@ -47,13 +47,6 @@ public final class PortfolioRepository {
         }
     }
 
-    public boolean ownsPosition(long userId, long assetId) throws SQLException {
-        try (Connection connection = database.connect()) {
-            return !crud.select(connection, "SELECT 1 FROM positions WHERE user_id = ? AND asset_id = ?",
-                    result -> 1, userId, assetId).isEmpty();
-        }
-    }
-
     public void setPosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
         String sql = "INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?) "
                 + "ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), average_purchase_price = VALUES(average_purchase_price)";

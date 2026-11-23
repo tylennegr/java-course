@@ -16,7 +16,6 @@ import service.PortfolioService;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.DateTimeException;
 import java.time.YearMonth;
 import java.util.Scanner;
@@ -108,11 +107,6 @@ public final class Main {
                 portfolio.deletePosition(userId, number("Номер актива"));
                 System.out.println("Позиция удалена");
             }
-            case "16" -> {
-                portfolio.saveQuote(number("Номер актива"),
-                        LocalDateTime.parse(read("Время YYYY-MM-DDTHH:MM")), decimal("Цена"));
-                System.out.println("Котировка сохранена");
-            }
             case "17" -> {
                 portfolio.getPositions(userId).forEach(System.out::println);
                 System.out.println(portfolio.getSummary(userId));
@@ -187,7 +181,7 @@ public final class Main {
         System.out.println("5 Новая операция | 6 Операции | 7 Изменить операцию | 8 Удалить операцию");
         System.out.println("9 Установить бюджет | 10 Бюджеты | 11 Статистика");
         System.out.println("12 Новый актив | 13 Активы | 14 Сохранить позицию | 15 Удалить позицию");
-        System.out.println("16 Сохранить котировку | 17 Портфель | 18 Рассчитать план");
+        System.out.println("17 Портфель | 18 Рассчитать план");
         System.out.println("0 Сменить пользователя | q Выход");
     }
 
