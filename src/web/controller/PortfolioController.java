@@ -46,7 +46,7 @@ public final class PortfolioController {
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Позиция не найдена")));
         }
         request.setAttribute("assets", assets.stream()
-                .filter(asset -> MOEX_BOARDS.contains(asset.getBoard()) || asset.getId() == editingId).toList());
+                .filter(asset -> MOEX_BOARDS.contains(asset.getBoard())).toList());
         views.render(request, response, "portfolio");
     }
 
@@ -115,9 +115,16 @@ public final class PortfolioController {
     public void savePosition(HttpServletRequest request, HttpServletResponse response) throws Exception {
         request.setAttribute("positionSubmitted", true);
         try {
-            portfolio.setPosition(sessions.userId(request), parameters.id(request, "assetId"),
-                    parameters.decimal(request, "quantity", "Количество"),
-                    parameters.decimal(request, "averagePrice", "Средняя цена покупки"));
+            long userId = sessions.userId(request);
+            boolean editing = !parameters.text(request, "edit").isEmpty();
+            long assetId = parameters.id(request, editing ? "edit" : "assetId");
+            var quantity = parameters.decimal(request, "quantity", "Количество");
+            var price = parameters.decimal(request, "averagePrice", editing ? "Средняя цена покупки" : "Цена покупки");
+            if (editing) {
+                portfolio.updatePosition(userId, assetId, quantity, price);
+            } else {
+                portfolio.addPosition(userId, assetId, quantity, price);
+            }
             views.redirect(request, response, "/portfolio?saved=position");
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());

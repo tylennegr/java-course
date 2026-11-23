@@ -85,23 +85,35 @@
     </div>
 </section>
 <section class="card" id="position-form">
-    <h2>${empty editing ? 'Добавить или изменить позицию' : 'Редактирование позиции'}</h2>
-    <p class="hint">Сохранение заменяет количество и среднюю цену выбранного актива в вашем портфеле.</p>
-    <c:set var="selectedAsset" value="${positionSubmitted or empty editing ? param.assetId : editing.assetId}" />
-    <form method="post" action="${pageContext.request.contextPath}/portfolio/positions" class="stack">
+    <h2>${empty editing ? 'Добавить покупку' : 'Редактирование позиции'}</h2>
+    <c:if test="${empty editing}">
+        <p class="hint">Если актив уже есть в портфеле, количество суммируется, а средняя цена покупки пересчитывается.</p>
+    </c:if>
+    <c:url var="positionAction" value="/portfolio/positions">
+        <c:if test="${not empty editing}"><c:param name="edit" value="${editing.assetId}" /></c:if>
+    </c:url>
+    <form method="post" action="<c:out value='${positionAction}' />" class="stack">
         <input type="hidden" name="csrf" value="${csrf}">
-        <label>Актив
-            <select name="assetId" required>
-                <option value="">Выберите актив</option>
-                <c:forEach var="asset" items="${assets}">
-                    <option value="${asset.id}" ${selectedAsset == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
-                </c:forEach>
-            </select>
-        </label>
+        <c:choose>
+            <c:when test="${not empty editing}">
+                <c:set var="editedAsset" value="${assetDetails[editing.assetId]}" />
+                <p><strong><c:out value="${editedAsset.ticker}" /></strong> — <c:out value="${editedAsset.name}" /></p>
+            </c:when>
+            <c:otherwise>
+                <label>Актив
+                    <select name="assetId" required>
+                        <option value="">Выберите актив</option>
+                        <c:forEach var="asset" items="${assets}">
+                            <option value="${asset.id}" ${param.assetId == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
+                        </c:forEach>
+                    </select>
+                </label>
+            </c:otherwise>
+        </c:choose>
         <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.quantity : editing.quantity}' />"></label>
-        <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
+        <label>${empty editing ? 'Цена покупки за бумагу' : 'Средняя цена покупки за бумагу'}, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
         <div class="actions">
-            <button type="submit" ${empty assets ? 'disabled' : ''}>Сохранить позицию</button>
+            <button type="submit" ${empty editing and empty assets ? 'disabled' : ''}>${empty editing ? 'Добавить покупку' : 'Сохранить изменения'}</button>
             <c:if test="${not empty editing}"><a class="button secondary" href="${pageContext.request.contextPath}/portfolio">Отменить</a></c:if>
         </div>
     </form>

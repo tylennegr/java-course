@@ -47,11 +47,25 @@ public final class PortfolioRepository {
         }
     }
 
-    public void setPosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
-        String sql = "INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE quantity = VALUES(quantity), average_purchase_price = VALUES(average_purchase_price)";
+    public void addPosition(long userId, long assetId, BigDecimal quantity, BigDecimal purchasePrice) throws SQLException {
+        // Compute the weighted average before changing the previous quantity.
+        String sql = """
+                INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    average_purchase_price = ROUND(
+                        CAST(quantity * average_purchase_price + VALUES(quantity) * VALUES(average_purchase_price)
+                            AS DECIMAL(65, 30)) / (quantity + VALUES(quantity)), 4),
+                    quantity = quantity + VALUES(quantity)
+                """;
         try (Connection connection = database.connect()) {
-            crud.update(connection, sql, userId, assetId, quantity, averagePrice);
+            crud.update(connection, sql, userId, assetId, quantity, purchasePrice);
+        }
+    }
+
+    public int updatePosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
+        String sql = "UPDATE positions SET quantity = ?, average_purchase_price = ? WHERE user_id = ? AND asset_id = ?";
+        try (Connection connection = database.connect()) {
+            return crud.update(connection, sql, quantity, averagePrice, userId, assetId);
         }
     }
 

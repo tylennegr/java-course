@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.HashMap;
 
 public final class PortfolioService {
+    private static final int MYSQL_VALUE_OUT_OF_RANGE = 1264;
     private final PortfolioRepository repository = new PortfolioRepository();
 
     public long addAsset(String ticker, String board, String name, String type) throws SQLException {
@@ -39,16 +40,35 @@ public final class PortfolioService {
         return repository.getAvailableAssets();
     }
 
-    public void setPosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice)
+    public void addPosition(long userId, long assetId, BigDecimal quantity, BigDecimal purchasePrice)
             throws SQLException {
-        if (!fitsDecimal(quantity, 12, 6) || quantity.signum() <= 0
-                || !fitsDecimal(averagePrice, 14, 4) || averagePrice.signum() < 0) {
-            throw new IllegalArgumentException("Количество: положительное, до 12 цифр и 6 дробных знаков; цена: неотрицательная, до 14 цифр и 4 дробных знаков");
-        }
+        validatePosition(quantity, purchasePrice);
         if (!repository.assetExists(assetId)) {
             throw new IllegalArgumentException("Актив не найден");
         }
-        repository.setPosition(userId, assetId, quantity, averagePrice);
+        try {
+            repository.addPosition(userId, assetId, quantity, purchasePrice);
+        } catch (SQLException exception) {
+            if (exception.getErrorCode() == MYSQL_VALUE_OUT_OF_RANGE) {
+                throw new IllegalArgumentException("Итоговое количество превышает допустимый предел", exception);
+            }
+            throw exception;
+        }
+    }
+
+    public void updatePosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice)
+            throws SQLException {
+        validatePosition(quantity, averagePrice);
+        if (repository.updatePosition(userId, assetId, quantity, averagePrice) == 0) {
+            throw new IllegalArgumentException("Позиция не найдена");
+        }
+    }
+
+    private void validatePosition(BigDecimal quantity, BigDecimal price) {
+        if (!fitsDecimal(quantity, 12, 6) || quantity.signum() <= 0
+                || !fitsDecimal(price, 14, 4) || price.signum() < 0) {
+            throw new IllegalArgumentException("Количество: положительное, до 12 цифр и 6 дробных знаков; цена: неотрицательная, до 14 цифр и 4 дробных знаков");
+        }
     }
 
     public void deletePosition(long userId, long assetId) throws SQLException {
