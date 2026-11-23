@@ -34,7 +34,7 @@
         <c:otherwise>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th scope="col">Актив</th><th scope="col">Количество</th><th scope="col">Средняя цена, ₽</th><th scope="col">Котировка, ₽</th><th scope="col">Вложено, ₽</th><th scope="col">Стоимость, ₽</th><th scope="col">Прибыль / убыток, ₽</th><th scope="col">Действия</th></tr></thead>
+                    <thead><tr><th scope="col">Актив</th><th scope="col">Количество</th><th scope="col">Средняя цена, ₽</th><th scope="col">Котировка, ₽</th><th scope="col">Стоимость, ₽</th><th scope="col">Вложено, ₽</th><th scope="col">Прибыль / убыток, ₽</th><th scope="col">Действия</th></tr></thead>
                     <tbody>
                     <c:forEach var="position" items="${positions}">
                         <c:set var="asset" value="${assetDetails[position.assetId]}" />
@@ -43,8 +43,8 @@
                             <td class="money"><fmt:formatNumber value="${position.quantity}" maxFractionDigits="6" /></td>
                             <td class="money"><fmt:formatNumber value="${position.averagePrice}" minFractionDigits="2" maxFractionDigits="4" /></td>
                             <td class="money"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></td>
-                            <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td class="money"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                            <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
