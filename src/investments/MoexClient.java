@@ -40,10 +40,7 @@ public final class MoexClient {
     public enum Board {
         TQBR("shares", "Акции, депозитарные расписки и фонды"),
         TQOB("bonds", "Государственные облигации"),
-        TQCB("bonds", "Облигации с расчётами в рублях"),
-        TQOD("bonds", "Облигации с расчётами в долларах США"),
-        TQOE("bonds", "Облигации с расчётами в евро"),
-        TQOY("bonds", "Облигации с расчётами в юанях");
+        TQCB("bonds", "Облигации с расчётами в рублях");
 
         private final String market;
         private final String label;
