@@ -139,7 +139,7 @@ small {
     overflow-wrap: anywhere;
 }
 
-#operation-edit-dialog [data-edit-cancel] {
+.edit-dialog [data-edit-cancel] {
     margin-inline-start: auto;
 }
 
@@ -148,12 +148,6 @@ small {
     grid-template-columns: 1.25fr 1fr;
     gap: 24px;
     align-items: start;
-}
-
-.two-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
 }
 
 .form-grid {
@@ -760,8 +754,7 @@ summary {
 
 @media (max-width: 800px) {
 
-    .calculator-layout,
-    .two-columns {
+    .calculator-layout {
         grid-template-columns: 1fr;
         gap: 0;
     }

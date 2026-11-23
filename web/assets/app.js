@@ -69,6 +69,20 @@ document.querySelectorAll('dialog[data-row-editor], dialog[data-create-dialog]')
         event.preventDefault();
         dialog.close();
     });
+
+    const isBackdrop = event => {
+        if (event.target !== dialog) return false;
+        const {left, right, top, bottom} = dialog.getBoundingClientRect();
+        return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+    };
+    let backdropPressed = false;
+    dialog.addEventListener('pointerdown', event => {
+        backdropPressed = isBackdrop(event);
+    });
+    dialog.addEventListener('click', event => {
+        if (backdropPressed && isBackdrop(event)) dialog.close();
+        backdropPressed = false;
+    });
     dialog.addEventListener('close', () => opener?.focus());
 });
 
