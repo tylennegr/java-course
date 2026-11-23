@@ -50,14 +50,18 @@
                             <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
                                 <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"
-                                   aria-haspopup="dialog" data-position-edit
+                                   aria-label="Изменить позицию" title="Изменить" aria-haspopup="dialog" data-position-edit
                                    data-label="<c:out value='${asset.ticker} — ${asset.name}' />"
                                    data-quantity="${position.quantity.toPlainString()}"
-                                   data-price="${position.averagePrice.toPlainString()}">Изменить</a>
+                                   data-price="${position.averagePrice.toPlainString()}">
+                                    <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#pencil" /></svg>
+                                </a>
                                 <form method="post" action="${pageContext.request.contextPath}/portfolio/delete" data-confirm="Удалить позицию из портфеля?">
                                     <input type="hidden" name="csrf" value="${csrf}">
                                     <input type="hidden" name="assetId" value="${position.assetId}">
-                                    <button type="submit" class="delete-button small">Удалить</button>
+                                    <button type="submit" class="delete-button small" aria-label="Удалить позицию" title="Удалить">
+                                        <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#close" /></svg>
+                                    </button>
                                 </form>
                             </div></td>
                         </tr>

@@ -89,11 +89,15 @@
                             <td>
                                 <div class="actions row-actions">
                                     <c:url var="editUrl" value="/operations"><c:param name="edit" value="${entry.id}" /><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
-                                    <a class="button secondary small" href="<c:out value='${editUrl}' />">Изменить</a>
+                                    <a class="button secondary small" href="<c:out value='${editUrl}' />" aria-label="Изменить операцию" title="Изменить">
+                                        <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#pencil" /></svg>
+                                    </a>
                                     <form method="post" action="${pageContext.request.contextPath}/operations/delete" data-confirm="Удалить эту операцию?">
                                         <%@ include file="fragments/hidden-fields.jspf" %>
                                         <input type="hidden" name="id" value="${entry.id}">
-                                        <button type="submit" class="delete-button small">Удалить</button>
+                                        <button type="submit" class="delete-button small" aria-label="Удалить операцию" title="Удалить">
+                                            <svg aria-hidden="true" focusable="false"><use href="${pageContext.request.contextPath}/assets/action-icons.svg#close" /></svg>
+                                        </button>
                                     </form>
                                 </div>
                             </td>

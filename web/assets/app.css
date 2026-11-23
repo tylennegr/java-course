@@ -368,13 +368,18 @@ button:disabled {
 }
 
 .row-actions {
-    display: inline-grid;
-    grid-template-columns: 1fr;
-    white-space: nowrap;
+    display: inline-flex;
+    flex-wrap: nowrap;
 }
 
-.row-actions .delete-button {
-    width: 100%;
+.row-actions .small {
+    width: 36px;
+    padding: 0;
+}
+
+.row-actions svg {
+    width: 18px;
+    height: 18px;
 }
 
 .hint {
