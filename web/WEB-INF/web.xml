@@ -9,8 +9,11 @@
         <url-pattern>/assets/*</url-pattern>
     </servlet-mapping>
     <session-config>
-        <session-timeout>30</session-timeout>
-        <cookie-config><http-only>true</http-only></cookie-config>
+        <session-timeout>43200</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+            <max-age>2592000</max-age>
+        </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>
 </web-app>
