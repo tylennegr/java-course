@@ -50,11 +50,15 @@
                             <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><c:choose><c:when test="${position.profit != null}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td><div class="actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
-                                <a class="button secondary small" href="<c:out value='${editUrl}' />#position-form">Изменить</a>
+                                <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"
+                                   aria-haspopup="dialog" data-position-edit
+                                   data-label="<c:out value='${asset.ticker} — ${asset.name}' />"
+                                   data-quantity="${position.quantity.toPlainString()}"
+                                   data-price="${position.averagePrice.toPlainString()}">Изменить</a>
                                 <form method="post" action="${pageContext.request.contextPath}/portfolio/delete" data-confirm="Удалить позицию из портфеля?">
                                     <input type="hidden" name="csrf" value="${csrf}">
                                     <input type="hidden" name="assetId" value="${position.assetId}">
-                                    <button type="submit" class="danger small">Удалить</button>
+                                    <button type="submit" class="delete-button small">Удалить</button>
                                 </form>
                             </div></td>
                         </tr>
@@ -85,37 +89,21 @@
     </div>
 </section>
 <section class="card" id="position-form">
-    <h2>${empty editing ? 'Добавить покупку' : 'Редактирование позиции'}</h2>
-    <c:if test="${empty editing}">
-        <p class="hint">Если актив уже есть в портфеле, количество суммируется, а средняя цена покупки пересчитывается.</p>
-    </c:if>
-    <c:url var="positionAction" value="/portfolio/positions">
-        <c:if test="${not empty editing}"><c:param name="edit" value="${editing.assetId}" /></c:if>
-    </c:url>
-    <form method="post" action="<c:out value='${positionAction}' />" class="stack">
+    <h2>Добавить покупку</h2>
+    <p class="hint">Если актив уже есть в портфеле, количество суммируется, а средняя цена покупки пересчитывается.</p>
+    <form method="post" action="${pageContext.request.contextPath}/portfolio/positions" class="stack">
         <input type="hidden" name="csrf" value="${csrf}">
-        <c:choose>
-            <c:when test="${not empty editing}">
-                <c:set var="editedAsset" value="${assetDetails[editing.assetId]}" />
-                <p><strong><c:out value="${editedAsset.ticker}" /></strong> — <c:out value="${editedAsset.name}" /></p>
-            </c:when>
-            <c:otherwise>
-                <label>Актив
-                    <select name="assetId" required>
-                        <option value="">Выберите актив</option>
-                        <c:forEach var="asset" items="${assets}">
-                            <option value="${asset.id}" ${param.assetId == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
-                        </c:forEach>
-                    </select>
-                </label>
-            </c:otherwise>
-        </c:choose>
-        <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.quantity : editing.quantity}' />"></label>
-        <label>${empty editing ? 'Цена покупки за бумагу' : 'Средняя цена покупки за бумагу'}, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
-        <div class="actions">
-            <button type="submit" ${empty editing and empty assets ? 'disabled' : ''}>${empty editing ? 'Добавить покупку' : 'Сохранить изменения'}</button>
-            <c:if test="${not empty editing}"><a class="button secondary" href="${pageContext.request.contextPath}/portfolio">Отменить</a></c:if>
-        </div>
+        <label>Актив
+            <select name="assetId" required>
+                <option value="">Выберите актив</option>
+                <c:forEach var="asset" items="${assets}">
+                    <option value="${asset.id}" ${param.assetId == asset.id.toString() ? 'selected' : ''}><c:out value="${asset.ticker}" /> · <c:out value="${asset.board}" /> — <c:out value="${asset.name}" /></option>
+                </c:forEach>
+            </select>
+        </label>
+        <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${empty editing and positionSubmitted ? param.quantity : ""}' />"></label>
+        <label>Цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${empty editing and positionSubmitted ? param.averagePrice : ""}' />"></label>
+        <div class="actions"><button type="submit" ${empty assets ? 'disabled' : ''}>Добавить покупку</button></div>
     </form>
     <details ${assetSubmitted or empty assets ? 'open' : ''}>
         <summary>Добавить инструмент Московской биржи</summary>
@@ -145,4 +133,24 @@
         </form>
     </details>
 </section>
+<c:set var="editedAsset" value="${assetDetails[editing.assetId]}" />
+<c:url var="positionEditAction" value="/portfolio/positions">
+    <c:if test="${not empty editing}"><c:param name="edit" value="${editing.assetId}" /></c:if>
+</c:url>
+<dialog id="position-edit-dialog" class="card position-edit-dialog" aria-labelledby="position-edit-heading" ${not empty editing ? 'open' : ''}>
+    <h2 id="position-edit-heading">Редактирование позиции</h2>
+    <p data-position-label><c:if test="${not empty editing}"><c:out value="${editedAsset.ticker} — ${editedAsset.name}" /></c:if></p>
+    <c:if test="${not empty editing and not empty error}">
+        <div class="alert error" data-position-error role="alert"><c:out value="${error}" /></div>
+    </c:if>
+    <form method="post" action="<c:out value='${positionEditAction}' />" class="stack">
+        <input type="hidden" name="csrf" value="${csrf}">
+        <label>Количество<input name="quantity" required inputmode="decimal" maxlength="19" autofocus value="<c:out value='${not empty editing and positionSubmitted ? param.quantity : editing.quantity}' />"></label>
+        <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${not empty editing and positionSubmitted ? param.averagePrice : editing.averagePrice}' />"></label>
+        <div class="actions">
+            <button type="submit">Сохранить изменения</button>
+            <a class="button secondary" href="${pageContext.request.contextPath}/portfolio" data-position-cancel>Отменить</a>
+        </div>
+    </form>
+</dialog>
 <%@ include file="fragments/footer.jspf" %>

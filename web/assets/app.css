@@ -123,6 +123,22 @@ small {
     min-width: 0;
 }
 
+.position-edit-dialog {
+    width: min(460px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    margin: auto;
+    color: var(--ink);
+}
+
+.position-edit-dialog::backdrop {
+    background: rgb(24 43 54 / 45%);
+}
+
+.position-edit-dialog > p {
+    margin-top: 0;
+    overflow-wrap: anywhere;
+}
+
 .calculator-layout {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
@@ -330,6 +346,11 @@ button:disabled {
     background: #fff2f1;
     color: #a13832;
     border-color: #efcecb;
+}
+
+.delete-button {
+    background: #b4232a;
+    color: #fff;
 }
 
 .small {

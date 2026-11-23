@@ -93,7 +93,7 @@
                                     <form method="post" action="${pageContext.request.contextPath}/operations/delete" data-confirm="Удалить эту операцию?">
                                         <%@ include file="fragments/hidden-fields.jspf" %>
                                         <input type="hidden" name="id" value="${entry.id}">
-                                        <button type="submit" class="danger small">Удалить</button>
+                                        <button type="submit" class="delete-button small">Удалить</button>
                                     </form>
                                 </div>
                             </td>
@@ -146,7 +146,7 @@
                         <form method="post" action="${pageContext.request.contextPath}/operations/categories/delete" data-confirm="Удалить категорию? Удаление возможно только при отсутствии операций и бюджетов.">
                             <%@ include file="fragments/hidden-fields.jspf" %>
                             <input type="hidden" name="managedCategoryId" value="${category.id}">
-                            <button type="submit" class="danger small">Удалить категорию</button>
+                            <button type="submit" class="delete-button small">Удалить категорию</button>
                         </form>
                     </details>
                 </div>
