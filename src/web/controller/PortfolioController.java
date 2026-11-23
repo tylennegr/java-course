@@ -21,8 +21,8 @@ public final class PortfolioController {
     private static final DateTimeFormatter QUOTE_REFRESH_TIME = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
     private static final Set<String> MOEX_BOARDS = Set.of(Board.values()).stream()
             .map(Board::name).collect(Collectors.toUnmodifiableSet());
-    private final PortfolioService portfolio = new PortfolioService();
     private final QuoteService quotes = new QuoteService();
+    private final PortfolioService portfolio = new PortfolioService(quotes);
     private final MoexClient moex = new MoexClient();
     private final Parameters parameters = new Parameters();
     private final Sessions sessions = new Sessions();
@@ -39,7 +39,7 @@ public final class PortfolioController {
         request.setAttribute("assetDetails", assets.stream().collect(Collectors.toMap(asset -> asset.getId(), asset -> asset)));
         request.setAttribute("positions", positions);
         request.setAttribute("allocation", portfolio.getAllocation(positions, assets));
-        request.setAttribute("summary", portfolio.getSummary(userId));
+        request.setAttribute("summary", portfolio.getSummary(positions));
         long editingId = parameters.text(request, "edit").isEmpty() ? 0 : parameters.id(request, "edit");
         if (editingId != 0) {
             request.setAttribute("editing", positions.stream().filter(position -> position.getAssetId() == editingId)

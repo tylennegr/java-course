@@ -18,6 +18,11 @@ import java.util.HashMap;
 
 public final class PortfolioService {
     private final PortfolioRepository repository = new PortfolioRepository();
+    private final QuoteService quotes;
+
+    public PortfolioService(QuoteService quotes) {
+        this.quotes = quotes;
+    }
 
     public void addPositionWithAsset(long userId, String ticker, String board, String name, String type,
                                      BigDecimal quantity, BigDecimal purchasePrice) throws SQLException {
@@ -30,8 +35,9 @@ public final class PortfolioService {
         if (!"STOCK".equals(type) && !"BOND".equals(type) && !"FUND".equals(type)) {
             throw new IllegalArgumentException("Тип актива должен быть STOCK, BOND или FUND");
         }
-        repository.addPositionWithAsset(userId, ticker.trim().toUpperCase(Locale.ROOT),
-                board.trim().toUpperCase(Locale.ROOT), name.trim(), type, quantity, purchasePrice);
+        Asset asset = new Asset(0, ticker.trim().toUpperCase(Locale.ROOT),
+                board.trim().toUpperCase(Locale.ROOT), name.trim(), type);
+        savePurchase(userId, asset, quantity, purchasePrice);
     }
 
     public List<Asset> getAssets(long userId) throws SQLException {
@@ -45,10 +51,15 @@ public final class PortfolioService {
     public void addPosition(long userId, long assetId, BigDecimal quantity, BigDecimal purchasePrice)
             throws SQLException {
         validatePosition(quantity, purchasePrice);
-        if (!repository.assetExists(assetId)) {
-            throw new IllegalArgumentException("Актив не найден");
-        }
-        repository.addPosition(userId, assetId, quantity, purchasePrice);
+        Asset asset = repository.findAsset(assetId)
+                .orElseThrow(() -> new IllegalArgumentException("Актив не найден"));
+        savePurchase(userId, asset, quantity, purchasePrice);
+    }
+
+    private void savePurchase(long userId, Asset asset, BigDecimal quantity, BigDecimal purchasePrice)
+            throws SQLException {
+        var initialQuote = quotes.fetchInitialQuote(asset);
+        repository.addPosition(userId, asset, quantity, purchasePrice, initialQuote);
     }
 
     public void updatePosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice)
@@ -81,8 +92,8 @@ public final class PortfolioService {
         List<Position> positions = new ArrayList<>();
         for (PositionData data : repository.getPositions(userId)) {
             BigDecimal invested = data.getQuantity().multiply(data.getAveragePrice());
-            BigDecimal current = data.getPrice() == null ? null : data.getQuantity().multiply(data.getPrice());
-            BigDecimal profit = current == null ? null : current.subtract(invested);
+            BigDecimal current = data.getQuantity().multiply(data.getPrice());
+            BigDecimal profit = current.subtract(invested);
             var position = new Position(data.getAssetId(), data.getTicker(), data.getQuantity(),
                     data.getAveragePrice(), data.getPrice(), invested, current, profit);
             position.setQuotedAt(data.getQuotedAt());
@@ -91,22 +102,14 @@ public final class PortfolioService {
         return positions;
     }
 
-    public PortfolioSummary getSummary(long userId) throws SQLException {
+    public PortfolioSummary getSummary(List<Position> positions) {
         BigDecimal invested = BigDecimal.ZERO;
-        BigDecimal pricedInvested = BigDecimal.ZERO;
         BigDecimal current = BigDecimal.ZERO;
-        int withoutQuote = 0;
-        for (Position position : getPositions(userId)) {
+        for (Position position : positions) {
             invested = invested.add(position.getInvested());
-            if (position.getCurrentValue() == null) {
-                withoutQuote++;
-            } else {
-                pricedInvested = pricedInvested.add(position.getInvested());
-                current = current.add(position.getCurrentValue());
-            }
+            current = current.add(position.getCurrentValue());
         }
-        return new PortfolioSummary(invested, pricedInvested, current,
-                current.subtract(pricedInvested), withoutQuote);
+        return new PortfolioSummary(invested, current, current.subtract(invested));
     }
 
     public List<PortfolioSlice> getAllocation(List<Position> positions, List<Asset> assets) {
@@ -115,26 +118,21 @@ public final class PortfolioService {
             types.put(asset.getId(), asset.getType());
         }
         Map<String, BigDecimal> values = new HashMap<>();
-        Map<String, Integer> missing = new HashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         for (Position position : positions) {
             String type = types.get(position.getAssetId());
             if (type == null) {
                 continue;
             }
-            if (position.getCurrentValue() == null) {
-                missing.merge(type, 1, Integer::sum);
-            } else {
-                values.merge(type, position.getCurrentValue(), BigDecimal::add);
-                total = total.add(position.getCurrentValue());
-            }
+            values.merge(type, position.getCurrentValue(), BigDecimal::add);
+            total = total.add(position.getCurrentValue());
         }
         List<PortfolioSlice> allocation = new ArrayList<>();
         for (String type : List.of("STOCK", "BOND", "FUND")) {
             BigDecimal value = values.getOrDefault(type, BigDecimal.ZERO);
             BigDecimal share = total.signum() == 0 ? BigDecimal.ZERO
                     : value.multiply(BigDecimal.valueOf(100)).divide(total, 2, RoundingMode.HALF_UP);
-            allocation.add(new PortfolioSlice(type, value, share, missing.getOrDefault(type, 0)));
+            allocation.add(new PortfolioSlice(type, value, share));
         }
         return allocation;
     }

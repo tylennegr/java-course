@@ -4,20 +4,16 @@ import java.math.BigDecimal;
 
 public class PortfolioSummary {
     private BigDecimal invested;
-    private BigDecimal pricedInvested;
     private BigDecimal currentValue;
     private BigDecimal profit;
-    private int withoutQuote;
 
     public PortfolioSummary() {
     }
 
-    public PortfolioSummary(BigDecimal invested, BigDecimal pricedInvested, BigDecimal currentValue, BigDecimal profit, int withoutQuote) {
+    public PortfolioSummary(BigDecimal invested, BigDecimal currentValue, BigDecimal profit) {
         this.invested = invested;
-        this.pricedInvested = pricedInvested;
         this.currentValue = currentValue;
         this.profit = profit;
-        this.withoutQuote = withoutQuote;
     }
 
     public BigDecimal getInvested() {
@@ -26,14 +22,6 @@ public class PortfolioSummary {
 
     public void setInvested(BigDecimal invested) {
         this.invested = invested;
-    }
-
-    public BigDecimal getPricedInvested() {
-        return pricedInvested;
-    }
-
-    public void setPricedInvested(BigDecimal pricedInvested) {
-        this.pricedInvested = pricedInvested;
     }
 
     public BigDecimal getCurrentValue() {
@@ -52,16 +40,8 @@ public class PortfolioSummary {
         this.profit = profit;
     }
 
-    public int getWithoutQuote() {
-        return withoutQuote;
-    }
-
-    public void setWithoutQuote(int withoutQuote) {
-        this.withoutQuote = withoutQuote;
-    }
-
     @Override
     public String toString() {
-        return "PortfolioSummary[invested=" + invested + ", pricedInvested=" + pricedInvested + ", currentValue=" + currentValue + ", profit=" + profit + ", withoutQuote=" + withoutQuote + "]";
+        return "PortfolioSummary[invested=" + invested + ", currentValue=" + currentValue + ", profit=" + profit + "]";
     }
 }

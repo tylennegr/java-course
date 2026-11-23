@@ -15,7 +15,7 @@
     <div class="summary">
         <div><span>Стоимость портфеля</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
         <div><span>Всего вложено</span><strong><fmt:formatNumber value="${summary.invested}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
-        <div><span>Прибыль / убыток по оценённым позициям</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
+        <div><span>Прибыль / убыток</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
     </div>
     <p class="hint">Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
     <form method="post" action="${pageContext.request.contextPath}/portfolio/refresh">
@@ -26,7 +26,6 @@
         <p class="hint">Котировки обновлены <c:out value="${quoteRefreshTime}" /> (Москва).</p>
         <c:forEach var="message" items="${quoteRefresh.messages}"><p class="expense"><c:out value="${message}" /></p></c:forEach>
     </c:if>
-    <c:if test="${summary.withoutQuote > 0}"><p class="expense">Позиций без котировки: ${summary.withoutQuote}. Их стоимость и прибыль не включены в оценку. Вложения в оценённые позиции: <fmt:formatNumber value="${summary.pricedInvested}" minFractionDigits="2" maxFractionDigits="2" /> ₽.</p></c:if>
 </section>
 <section class="card">
     <h2>Мои позиции</h2>
@@ -43,10 +42,10 @@
                             <td><strong><c:out value="${asset.ticker}" /></strong><br><c:out value="${asset.name}" /><br><small>${asset.type == 'STOCK' ? 'Акция или ДР' : (asset.type == 'BOND' ? 'Облигация' : 'Фонд')}</small></td>
                             <td class="money"><fmt:formatNumber value="${position.quantity}" maxFractionDigits="6" /></td>
                             <td class="money"><fmt:formatNumber value="${position.averagePrice}" minFractionDigits="2" maxFractionDigits="4" /></td>
-                            <td class="money"><c:choose><c:when test="${position.latestPrice != null}"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></c:when><c:otherwise>Нет котировки</c:otherwise></c:choose></td>
+                            <td class="money"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></td>
                             <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
-                            <td class="money"><c:choose><c:when test="${position.currentValue != null}"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
-                            <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><c:choose><c:when test="${position.profit != null}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+                            <td class="money"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                            <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
                                 <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"
@@ -76,7 +75,7 @@
     <h2>Структура портфеля</h2>
     <div class="table-scroll">
         <table>
-            <thead><tr><th scope="col">Тип активов</th><th scope="col">Стоимость, ₽</th><th scope="col">Доля</th><th scope="col">Позиций без котировки</th></tr></thead>
+            <thead><tr><th scope="col">Тип активов</th><th scope="col">Стоимость, ₽</th><th scope="col">Доля</th></tr></thead>
             <tbody>
             <c:forEach var="slice" items="${allocation}">
                 <c:set var="typeName" value="${slice.type == 'STOCK' ? 'Акции и ДР' : (slice.type == 'BOND' ? 'Облигации' : 'Фонды')}" />
@@ -84,7 +83,6 @@
                     <td><c:out value="${typeName}" /></td>
                     <td class="money"><fmt:formatNumber value="${slice.value}" minFractionDigits="2" maxFractionDigits="2" /></td>
                     <td><progress max="100" value="${slice.share}" aria-label="<c:out value='${typeName}' />"></progress> <fmt:formatNumber value="${slice.share}" maxFractionDigits="2" />%</td>
-                    <td>${slice.withoutQuote}</td>
                 </tr>
             </c:forEach>
             </tbody>
