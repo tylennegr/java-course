@@ -74,7 +74,7 @@
 <section class="card">
     <h2>Структура портфеля</h2>
     <div class="table-scroll">
-        <table>
+        <table class="portfolio-allocation">
             <thead><tr><th scope="col">Тип активов</th><th scope="col">Стоимость, ₽</th><th scope="col">Доля</th></tr></thead>
             <tbody>
             <c:forEach var="slice" items="${allocation}">
@@ -82,7 +82,12 @@
                 <tr>
                     <td><c:out value="${typeName}" /></td>
                     <td class="money"><fmt:formatNumber value="${slice.value}" minFractionDigits="2" maxFractionDigits="2" /></td>
-                    <td><progress max="100" value="${slice.share}" aria-label="<c:out value='${typeName}' />"></progress> <fmt:formatNumber value="${slice.share}" maxFractionDigits="2" />%</td>
+                    <td>
+                        <div class="allocation-share">
+                            <progress max="100" value="${slice.share}" aria-label="<c:out value='${typeName}' />"></progress>
+                            <span class="money"><fmt:formatNumber value="${slice.share}" maxFractionDigits="2" />%</span>
+                        </div>
+                    </td>
                 </tr>
             </c:forEach>
             </tbody>

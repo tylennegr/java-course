@@ -521,6 +521,27 @@ th {
     font-variant-numeric: tabular-nums;
 }
 
+.portfolio-allocation th:not(:last-child) {
+    width: 30%;
+}
+
+.allocation-share {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.allocation-share progress {
+    flex: 1;
+    min-width: 0;
+    width: 0;
+}
+
+.allocation-share .money {
+    min-width: 6ch;
+    text-align: right;
+}
+
 #calculator-projection th,
 #calculator-projection td {
     vertical-align: middle;
