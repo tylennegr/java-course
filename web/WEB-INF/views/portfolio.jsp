@@ -48,7 +48,7 @@
                             <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             <td class="money"><c:choose><c:when test="${position.currentValue != null}"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><c:choose><c:when test="${position.profit != null}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
-                            <td><div class="actions">
+                            <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
                                 <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"
                                    aria-haspopup="dialog" data-position-edit

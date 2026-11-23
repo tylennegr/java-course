@@ -87,7 +87,7 @@
                             <td class="money"><fmt:formatNumber value="${entry.amount}" minFractionDigits="2" maxFractionDigits="2" /> ₽</td>
                             <td class="note"><c:out value="${entry.note}" /></td>
                             <td>
-                                <div class="actions">
+                                <div class="actions row-actions">
                                     <c:url var="editUrl" value="/operations"><c:param name="edit" value="${entry.id}" /><c:param name="from" value="${from}" /><c:param name="to" value="${to}" /></c:url>
                                     <a class="button secondary small" href="<c:out value='${editUrl}' />">Изменить</a>
                                     <form method="post" action="${pageContext.request.contextPath}/operations/delete" data-confirm="Удалить эту операцию?">

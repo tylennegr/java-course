@@ -349,8 +349,9 @@ button:disabled {
 }
 
 .delete-button {
-    background: #b4232a;
-    color: #fff;
+    background: #ffe7e7;
+    color: #000;
+    border-color: #efcaca;
 }
 
 .small {
@@ -364,6 +365,16 @@ button:disabled {
     gap: 10px;
     align-items: center;
     flex-wrap: wrap;
+}
+
+.row-actions {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    white-space: nowrap;
+}
+
+.row-actions .delete-button {
+    width: 100%;
 }
 
 .hint {
