@@ -21,10 +21,10 @@
                     <option value="RETURN" ${selectedMode == 'RETURN' ? 'selected' : ''}>Необходимую годовую доходность</option>
                 </select>
             </label>
-            <label data-unused-mode="CAPITAL">Начальный капитал, ₽
+            <label data-unused-mode="CAPITAL" ${selectedMode == 'CAPITAL' ? 'hidden' : ''}>Начальный капитал, ₽
                 <input name="capital" inputmode="decimal" maxlength="26" ${selectedMode == 'CAPITAL' ? 'disabled' : 'required'} value="<c:out value='${param.capital == null ? "100000" : param.capital}' />">
             </label>
-            <label data-unused-mode="CONTRIBUTION">Пополнение за выбранный период, ₽
+            <label data-unused-mode="CONTRIBUTION" ${selectedMode == 'CONTRIBUTION' ? 'hidden' : ''}>Пополнение за выбранный период, ₽
                 <input name="contribution" inputmode="decimal" maxlength="26" ${selectedMode == 'CONTRIBUTION' ? 'disabled' : 'required'} value="<c:out value='${param.contribution == null ? "10000" : param.contribution}' />">
             </label>
             <label>Периодичность пополнений
@@ -34,19 +34,19 @@
                     <option value="12" ${selectedFrequency == '12' ? 'selected' : ''}>Ежегодно</option>
                 </select>
             </label>
-            <label data-unused-mode="TERM">Срок, месяцев (1–1200)
+            <label data-unused-mode="TERM" ${selectedMode == 'TERM' ? 'hidden' : ''}>Срок, месяцев (1–1200)
                 <input name="months" type="number" min="1" max="1200" ${selectedMode == 'TERM' ? 'disabled' : 'required'} value="<c:out value='${param.months == null ? "120" : param.months}' />">
             </label>
-            <label data-unused-mode="RETURN">Доходность, % годовых (−100…1000)
+            <label data-unused-mode="RETURN" ${selectedMode == 'RETURN' ? 'hidden' : ''}>Доходность, % годовых (−100…1000)
                 <input name="returnRate" inputmode="decimal" maxlength="26" ${selectedMode == 'RETURN' ? 'disabled' : 'required'} value="<c:out value='${param.returnRate == null ? "10" : param.returnRate}' />">
             </label>
             <label>Инфляция, % годовых (−100…1000)
                 <input name="inflationRate" inputmode="decimal" required maxlength="26" value="<c:out value='${param.inflationRate == null ? "5" : param.inflationRate}' />">
             </label>
-            <label data-unused-mode="FUTURE">Целевая сумма, ₽ (больше нуля)
+            <label data-unused-mode="FUTURE" ${selectedMode == 'FUTURE' ? 'hidden' : ''}>Целевая сумма, ₽ (больше нуля)
                 <input name="target" inputmode="decimal" maxlength="26" ${selectedMode == 'FUTURE' ? 'disabled' : 'required'} value="<c:out value='${param.target == null ? "1000000" : param.target}' />">
             </label>
-            <label data-unused-mode="FUTURE">В каких ценах задана цель
+            <label data-unused-mode="FUTURE" ${selectedMode == 'FUTURE' ? 'hidden' : ''}>В каких ценах задана цель
                 <select name="basis" ${selectedMode == 'FUTURE' ? 'disabled' : 'required'}>
                     <option value="nominal" ${param.basis != 'real' ? 'selected' : ''}>Номинальная сумма в будущем</option>
                     <option value="real" ${param.basis == 'real' ? 'selected' : ''}>Покупательная способность сегодня</option>
@@ -90,4 +90,45 @@
         </c:choose>
     </section>
 </div>
+<c:if test="${not empty result.years}">
+    <section class="card" aria-labelledby="projection-heading">
+        <h2 id="projection-heading">Промежуточные расчёты</h2>
+        <p class="hint">Раскройте год, чтобы увидеть расчёт по месяцам. Суммы в рублях без поправки на инфляцию.</p>
+        <div class="table-scroll" role="region" aria-labelledby="projection-heading" tabindex="0">
+            <table id="calculator-projection">
+                <thead>
+                    <tr>
+                        <th scope="col">Период</th>
+                        <th scope="col">На начало</th>
+                        <th scope="col">Внесено</th>
+                        <th scope="col">Доход от инвестиций</th>
+                        <th scope="col">На конец</th>
+                    </tr>
+                </thead>
+                <c:forEach items="${result.years}" var="year" varStatus="yearStatus">
+                    <tbody class="projection-year">
+                        <tr>
+                            <th scope="row">
+                                <button type="button" class="projection-toggle" aria-expanded="false" aria-controls="projection-months-${yearStatus.count}">Год ${yearStatus.count}</button>
+                            </th>
+                            <c:forEach items="${year.total().roundedAmounts()}" var="amount">
+                                <td class="money"><fmt:formatNumber value="${amount}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                            </c:forEach>
+                        </tr>
+                    </tbody>
+                    <tbody id="projection-months-${yearStatus.count}" hidden>
+                        <c:forEach items="${year.months()}" var="month" varStatus="monthStatus">
+                            <tr>
+                                <th scope="row">Месяц ${monthStatus.count}</th>
+                                <c:forEach items="${month.roundedAmounts()}" var="amount">
+                                    <td class="money"><fmt:formatNumber value="${amount}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                                </c:forEach>
+                            </tr>
+                        </c:forEach>
+                    </tbody>
+                </c:forEach>
+            </table>
+        </div>
+    </section>
+</c:if>
 <%@ include file="fragments/footer.jspf" %>

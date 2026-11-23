@@ -4,8 +4,11 @@ import model.Plan;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class InvestmentCalculator {
+    private static final int MONTHS_PER_YEAR = 12;
     private static final MathContext MC = new MathContext(30, RoundingMode.HALF_UP);
     public static final int MAX_MONTHS = 1200;
     private static final BigDecimal MAX_MONEY = new BigDecimal("10000000000000000");
@@ -23,8 +26,12 @@ public final class InvestmentCalculator {
                           BigDecimal returnRate, BigDecimal inflationRate, int frequency) {
         validate(capital, contribution, months, returnRate, inflationRate, frequency);
         BigDecimal nominal = future(capital, contribution, months, returnRate, frequency);
+        return plan(nominal, inflationRate, months);
+    }
+
+    private Plan plan(BigDecimal nominal, BigDecimal inflationRate, int months) {
         BigDecimal real = nominal.divide(factor(inflationRate).pow(months, MC), MC);
-        return new Plan(nominal.setScale(2, RoundingMode.HALF_UP), real.setScale(2, RoundingMode.HALF_UP));
+        return new Plan(roundMoney(nominal), roundMoney(real));
     }
 
     /** Finds the minimum supported input that meets the selected goal basis. */
@@ -57,9 +64,9 @@ public final class InvestmentCalculator {
             note = "Необходимая сумма округлена вверх до копейки; итог пересчитан с этой суммой.";
         } else if (mode == Mode.TERM) {
             if (capital.compareTo(target) >= 0) {
-                BigDecimal amount = capital.setScale(2, RoundingMode.HALF_UP);
+                BigDecimal amount = roundMoney(capital);
                 return new Result(new Plan(amount, amount), BigDecimal.ZERO, capital, 0,
-                        "Цель уже достигнута начальным капиталом. Дополнительное время не требуется.");
+                        "Цель уже достигнута начальным капиталом. Дополнительное время не требуется.", List.of());
             }
             BigDecimal nominal = capital;
             BigDecimal inflation = BigDecimal.ONE;
@@ -67,8 +74,7 @@ public final class InvestmentCalculator {
             BigDecimal monthlyInflation = factor(inflationRate);
             boolean found = false;
             for (int month = 1; month <= MAX_MONTHS; month++) {
-                nominal = nominal.multiply(monthly, MC);
-                if (month % frequency == 0) nominal = nominal.add(contribution, MC);
+                nominal = endBalance(nominal, monthly, depositForMonth(contribution, frequency, month));
                 inflation = inflation.multiply(monthlyInflation, MC);
                 BigDecimal value = realGoal ? nominal.divide(inflation, MC) : nominal;
                 if (value.compareTo(target) >= 0) {
@@ -99,9 +105,10 @@ public final class InvestmentCalculator {
             returnRate = high.setScale(6, RoundingMode.CEILING);
             solved = returnRate;
         }
-        Plan plan = calculate(capital, contribution, months, returnRate, inflationRate, frequency);
+        List<Year> years = projection(capital, contribution, months, returnRate, frequency);
+        BigDecimal nominal = years.getLast().total().closing();
         BigDecimal invested = capital.add(contribution.multiply(BigDecimal.valueOf(months / frequency)));
-        return new Result(plan, solved, invested, months, note);
+        return new Result(plan(nominal, inflationRate, months), solved, invested, months, note, years);
     }
 
     private BigDecimal value(BigDecimal capital, BigDecimal contribution, int months, BigDecimal rate,
@@ -114,10 +121,43 @@ public final class InvestmentCalculator {
         BigDecimal amount = capital;
         BigDecimal monthly = factor(rate);
         for (int month = 1; month <= months; month++) {
-            amount = amount.multiply(monthly, MC);
-            if (month % frequency == 0) amount = amount.add(contribution, MC);
+            amount = endBalance(amount, monthly, depositForMonth(contribution, frequency, month));
         }
         return amount;
+    }
+
+    private List<Year> projection(BigDecimal capital, BigDecimal contribution, int months, BigDecimal rate,
+                                  int frequency) {
+        List<Year> years = new ArrayList<>();
+        BigDecimal balance = capital;
+        BigDecimal monthly = factor(rate);
+        for (int firstMonth = 1; firstMonth <= months; firstMonth += MONTHS_PER_YEAR) {
+            int lastMonth = Math.min(months, firstMonth + MONTHS_PER_YEAR - 1);
+            List<Period> yearMonths = new ArrayList<>(lastMonth - firstMonth + 1);
+            BigDecimal yearOpening = balance;
+            BigDecimal yearDeposited = BigDecimal.ZERO;
+            for (int month = firstMonth; month <= lastMonth; month++) {
+                BigDecimal deposit = depositForMonth(contribution, frequency, month);
+                BigDecimal closing = endBalance(balance, monthly, deposit);
+                yearMonths.add(new Period(balance, deposit, closing));
+                yearDeposited = yearDeposited.add(deposit);
+                balance = closing;
+            }
+            years.add(new Year(new Period(yearOpening, yearDeposited, balance), List.copyOf(yearMonths)));
+        }
+        return List.copyOf(years);
+    }
+
+    private BigDecimal depositForMonth(BigDecimal contribution, int frequency, int month) {
+        return month % frequency == 0 ? contribution : BigDecimal.ZERO;
+    }
+
+    private BigDecimal endBalance(BigDecimal opening, BigDecimal monthly, BigDecimal deposit) {
+        return opening.multiply(monthly, MC).add(deposit, MC);
+    }
+
+    private static BigDecimal roundMoney(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_UP);
     }
 
     private BigDecimal factor(BigDecimal annualRate) {
@@ -150,24 +190,36 @@ public final class InvestmentCalculator {
         return new IllegalArgumentException("Цель недостижима в заданных условиях: " + reason + ".");
     }
 
+    public record Period(BigDecimal opening, BigDecimal deposited, BigDecimal closing) {
+        public List<BigDecimal> roundedAmounts() {
+            BigDecimal income = closing.subtract(opening).subtract(deposited);
+            return List.of(roundMoney(opening), roundMoney(deposited), roundMoney(income), roundMoney(closing));
+        }
+    }
+
+    public record Year(Period total, List<Period> months) {}
+
     public static final class Result {
         private final Plan plan;
         private final BigDecimal solved;
         private final BigDecimal invested;
         private final int months;
         private final String note;
+        private final List<Year> years;
 
-        private Result(Plan plan, BigDecimal solved, BigDecimal invested, int months, String note) {
+        private Result(Plan plan, BigDecimal solved, BigDecimal invested, int months, String note, List<Year> years) {
             this.plan = plan;
             this.solved = solved;
             this.invested = invested;
             this.months = months;
             this.note = note;
+            this.years = years;
         }
         public Plan getPlan() { return plan; }
         public BigDecimal getSolved() { return solved; }
         public BigDecimal getInvested() { return invested; }
         public int getMonths() { return months; }
         public String getNote() { return note; }
+        public List<Year> getYears() { return years; }
     }
 }

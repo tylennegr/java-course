@@ -31,6 +31,7 @@ if (calculatorForm && calculatorMode) {
     const updateCalculatorFields = () => {
         calculatorForm.querySelectorAll('[data-unused-mode]').forEach(label => {
             const unused = label.dataset.unusedMode === calculatorMode.value;
+            label.hidden = unused;
             label.querySelectorAll('input, select').forEach(input => {
                 input.disabled = unused;
                 input.required = !unused;
@@ -40,6 +41,14 @@ if (calculatorForm && calculatorMode) {
     calculatorMode.addEventListener('change', updateCalculatorFields);
     updateCalculatorFields();
 }
+
+document.querySelectorAll('#calculator-projection .projection-toggle').forEach(button => {
+    const months = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => {
+        months.hidden = !months.hidden;
+        button.setAttribute('aria-expanded', String(!months.hidden));
+    });
+});
 
 document.querySelectorAll('select:not([multiple])').forEach((select, index) => {
     if (select.size > 1) return;

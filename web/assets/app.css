@@ -158,6 +158,10 @@ label {
     font-size: 14px;
 }
 
+#investment-calculator [data-unused-mode][hidden] {
+    display: none;
+}
+
 input,
 select {
     width: 100%;
@@ -478,6 +482,50 @@ th {
 .money {
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+#calculator-projection th,
+#calculator-projection td {
+    vertical-align: middle;
+}
+
+#calculator-projection th:not(:first-child),
+#calculator-projection td {
+    text-align: right;
+}
+
+#calculator-projection tbody[hidden] {
+    display: none;
+}
+
+#calculator-projection tbody:not(.projection-year) th {
+    padding-inline-start: 30px;
+}
+
+.projection-year {
+    background: #eaf4ef;
+    font-weight: 600;
+}
+
+.projection-toggle {
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 8px;
+    background: transparent;
+    color: var(--accent);
+}
+
+.projection-toggle::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+}
+
+.projection-toggle[aria-expanded="true"]::before {
+    transform: rotate(45deg);
 }
 
 .note {
