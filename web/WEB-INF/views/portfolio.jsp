@@ -126,15 +126,17 @@
         </label>
         <p class="hint" data-moex-status role="status" hidden></p>
         <button type="button" class="secondary" data-moex-retry hidden>Повторить загрузку</button>
-        <details class="moex-instruments" data-moex-instruments hidden>
-            <summary>Выберите инструмент</summary>
-            <label>Поиск по тикеру, названию или ISIN
-                <input type="search" data-moex-search autocomplete="off">
+        <div class="moex-instruments" hidden>
+            <label>Поиск по тикеру или названию
+                <input type="search" data-moex-search autocomplete="off" role="combobox"
+                       aria-autocomplete="list" aria-expanded="false" aria-controls="moex-options" disabled>
             </label>
-            <select name="ticker" aria-label="Инструменты Московской биржи" size="7" required disabled
-                    data-selected="<c:out value='${param.ticker}' />"></select>
-            <p class="hint" data-moex-empty role="status" hidden>По вашему запросу ничего не найдено.</p>
-        </details>
+            <input type="hidden" name="ticker" data-selected="<c:out value='${param.ticker}' />">
+            <div class="custom-select-menu moex-menu" data-moex-instruments hidden>
+                <div id="moex-options" role="listbox" aria-label="Инструменты Московской биржи"></div>
+                <p class="hint" data-moex-empty role="status" hidden>По вашему запросу ничего не найдено.</p>
+            </div>
+        </div>
         <label>Количество единиц актива<input name="quantity" required inputmode="decimal" maxlength="19" value="<c:out value='${assetSubmitted ? param.quantity : ""}' />"></label>
         <label>Средняя цена покупки за бумагу, ₽ (для облигаций — без НКД)<input name="averagePrice" required inputmode="decimal" maxlength="19" value="<c:out value='${assetSubmitted ? param.averagePrice : ""}' />"></label>
         <div class="actions"><button type="submit" disabled>Добавить позицию</button></div>

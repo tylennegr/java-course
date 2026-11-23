@@ -658,26 +658,24 @@ summary {
 }
 
 .moex-instruments {
+    position: relative;
     min-width: 0;
-    margin: 0;
-    border: 1px solid var(--border);
+}
+
+.moex-menu {
+    z-index: 20;
+    top: calc(100% + 4px);
+    border: 1px solid var(--accent);
     border-radius: 8px;
 }
 
-.moex-instruments > summary {
-    margin: 0;
-    padding: 12px;
-    overflow-wrap: anywhere;
+.moex-menu-above {
+    top: auto;
+    bottom: calc(100% + 4px);
 }
 
-.moex-instruments > label,
-.moex-instruments > select,
-.moex-instruments > p {
-    margin: 0 12px 12px;
-}
-
-.moex-instruments > select {
-    width: calc(100% - 24px);
+.moex-menu > .hint {
+    margin: 8px 10px;
 }
 
 .site-footer {

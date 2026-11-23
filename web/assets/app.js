@@ -91,13 +91,16 @@ if (moexPicker) {
     const board = moexPicker.elements.board;
     const ticker = moexPicker.elements.ticker;
     const dropdown = moexPicker.querySelector('[data-moex-instruments]');
-    const summary = dropdown.querySelector('summary');
+    const options = dropdown.querySelector('[role="listbox"]');
     const search = moexPicker.querySelector('[data-moex-search]');
+    const searchField = search.closest('.moex-instruments');
     const status = moexPicker.querySelector('[data-moex-status]');
     const empty = moexPicker.querySelector('[data-moex-empty]');
     const retry = moexPicker.querySelector('[data-moex-retry]');
     const submit = moexPicker.querySelector('[type="submit"]');
     let instruments = [];
+    let matches = [];
+    let activeIndex = -1;
     let pending;
 
     function showStatus(message) {
@@ -105,29 +108,73 @@ if (moexPicker) {
         status.hidden = !message;
     }
 
-    function updateSelection() {
-        summary.textContent = ticker.selectedOptions[0]?.textContent || 'Выберите инструмент';
-        submit.disabled = !ticker.value;
+    function highlight(index) {
+        options.children[activeIndex]?.setAttribute('aria-selected', 'false');
+        activeIndex = index;
+        const option = options.children[activeIndex];
+        if (option) {
+            option.setAttribute('aria-selected', 'true');
+            search.setAttribute('aria-activedescendant', option.id);
+            option.scrollIntoView({block: 'nearest'});
+        } else {
+            search.removeAttribute('aria-activedescendant');
+        }
     }
 
-    function filterInstruments(selected = ticker.value) {
-        const terms = search.value.trim().toLowerCase().split(/\s+/);
-        const matches = instruments.filter(item => terms.every(term => item.searchText.includes(term)));
-        ticker.replaceChildren(...matches.map(item => new Option(item.label, item.ticker)));
-        ticker.value = selected;
-        ticker.disabled = matches.length === 0;
+    function renderSuggestions() {
+        const terms = ticker.value ? [] : search.value.trim().toLowerCase().split(/\s+/);
+        matches = instruments.filter(item => terms.every(term => item.searchText.includes(term)));
+        highlight(-1);
+        options.replaceChildren(...matches.map((item, index) => {
+            const option = document.createElement('button');
+            option.type = 'button';
+            option.tabIndex = -1;
+            option.id = `moex-option-${index}`;
+            option.className = 'custom-select-option';
+            option.dataset.index = index;
+            option.setAttribute('role', 'option');
+            option.setAttribute('aria-selected', 'false');
+            option.textContent = item.label;
+            return option;
+        }));
         empty.hidden = matches.length > 0;
-        updateSelection();
+        dropdown.scrollTop = 0;
+    }
+
+    function openSuggestions() {
+        if (search.disabled || !dropdown.hidden) return;
+        renderSuggestions();
+        const field = search.getBoundingClientRect();
+        const below = window.innerHeight - field.bottom;
+        dropdown.classList.toggle('moex-menu-above', below < 220 && field.top > below);
+        dropdown.hidden = false;
+        search.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeSuggestions() {
+        dropdown.hidden = true;
+        search.setAttribute('aria-expanded', 'false');
+        highlight(-1);
+    }
+
+    function selectInstrument(item) {
+        ticker.value = item.ticker;
+        search.value = item.label;
+        submit.disabled = false;
+        closeSuggestions();
     }
 
     async function loadInstruments(selected = '') {
         pending?.abort();
-        dropdown.hidden = true;
-        dropdown.open = false;
+        closeSuggestions();
+        searchField.hidden = !board.value;
         retry.hidden = true;
         search.value = '';
+        search.disabled = true;
+        ticker.value = '';
+        submit.disabled = true;
         instruments = [];
-        filterInstruments('');
+        options.replaceChildren();
         showStatus('');
         if (!board.value) return;
 
@@ -149,8 +196,9 @@ if (moexPicker) {
                 const isin = row.getAttribute('isin');
                 return {ticker, label: `${ticker} — ${name}`, searchText: `${ticker} ${name} ${shortName} ${isin}`.toLowerCase()};
             });
-            filterInstruments(selected);
-            dropdown.hidden = instruments.length === 0;
+            search.disabled = instruments.length === 0;
+            const instrument = instruments.find(item => item.ticker === selected);
+            if (instrument) selectInstrument(instrument);
             showStatus(instruments.length ? '' : 'В этом режиме MOEX не вернула инструментов.');
         } catch (error) {
             if (controller.signal.aborted) return;
@@ -159,30 +207,41 @@ if (moexPicker) {
         }
     }
 
-    function closeDropdown() {
-        if (!ticker.value) return;
-        dropdown.open = false;
-        summary.focus();
-    }
-
     board.addEventListener('change', () => loadInstruments());
     retry.addEventListener('click', () => loadInstruments());
-    dropdown.addEventListener('toggle', () => {
-        if (dropdown.open) search.focus();
+    search.addEventListener('focus', openSuggestions);
+    search.addEventListener('click', openSuggestions);
+    search.addEventListener('blur', closeSuggestions);
+    search.addEventListener('input', () => {
+        ticker.value = '';
+        submit.disabled = true;
+        if (dropdown.hidden) openSuggestions();
+        else renderSuggestions();
     });
-    search.addEventListener('input', () => filterInstruments());
+    options.addEventListener('mousedown', event => {
+        if (event.target.closest('[role="option"]')) event.preventDefault();
+    });
+    options.addEventListener('click', event => {
+        const option = event.target.closest('[role="option"]');
+        if (option) selectInstrument(matches[option.dataset.index]);
+    });
     search.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
+        if (event.isComposing) return;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
-            if (!ticker.disabled) ticker.focus();
-        }
-    });
-    ticker.addEventListener('change', updateSelection);
-    ticker.addEventListener('click', closeDropdown);
-    ticker.addEventListener('keydown', event => {
-        if (event.key === 'Enter') {
+            openSuggestions();
+            if (!matches.length) return;
+            const step = event.key === 'ArrowDown' ? 1 : -1;
+            const index = activeIndex < 0 && step < 0 ? matches.length - 1
+                : (activeIndex + step + matches.length) % matches.length;
+            highlight(index);
+        } else if (event.key === 'Escape' && !dropdown.hidden) {
             event.preventDefault();
-            closeDropdown();
+            closeSuggestions();
+        } else if (event.key === 'Enter' && !dropdown.hidden) {
+            event.preventDefault();
+            const item = matches[activeIndex] ?? (matches.length === 1 ? matches[0] : null);
+            if (item) selectInstrument(item);
         }
     });
     loadInstruments(ticker.dataset.selected);
