@@ -17,10 +17,11 @@ import java.util.Map;
 import java.util.HashMap;
 
 public final class PortfolioService {
-    private static final int MYSQL_VALUE_OUT_OF_RANGE = 1264;
     private final PortfolioRepository repository = new PortfolioRepository();
 
-    public long addAsset(String ticker, String board, String name, String type) throws SQLException {
+    public void addPositionWithAsset(long userId, String ticker, String board, String name, String type,
+                                     BigDecimal quantity, BigDecimal purchasePrice) throws SQLException {
+        validatePosition(quantity, purchasePrice);
         if (ticker == null || ticker.isBlank() || board == null || board.isBlank()
                 || name == null || name.isBlank() || ticker.trim().length() > 30
                 || board.trim().length() > 20 || name.trim().length() > 255) {
@@ -29,7 +30,8 @@ public final class PortfolioService {
         if (!"STOCK".equals(type) && !"BOND".equals(type) && !"FUND".equals(type)) {
             throw new IllegalArgumentException("Тип актива должен быть STOCK, BOND или FUND");
         }
-        return repository.addAsset(ticker.trim().toUpperCase(Locale.ROOT), board.trim().toUpperCase(Locale.ROOT), name.trim(), type);
+        repository.addPositionWithAsset(userId, ticker.trim().toUpperCase(Locale.ROOT),
+                board.trim().toUpperCase(Locale.ROOT), name.trim(), type, quantity, purchasePrice);
     }
 
     public List<Asset> getAssets(long userId) throws SQLException {
@@ -46,14 +48,7 @@ public final class PortfolioService {
         if (!repository.assetExists(assetId)) {
             throw new IllegalArgumentException("Актив не найден");
         }
-        try {
-            repository.addPosition(userId, assetId, quantity, purchasePrice);
-        } catch (SQLException exception) {
-            if (exception.getErrorCode() == MYSQL_VALUE_OUT_OF_RANGE) {
-                throw new IllegalArgumentException("Итоговое количество превышает допустимый предел", exception);
-            }
-            throw exception;
-        }
+        repository.addPosition(userId, assetId, quantity, purchasePrice);
     }
 
     public void updatePosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice)

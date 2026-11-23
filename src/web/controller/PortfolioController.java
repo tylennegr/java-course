@@ -67,10 +67,13 @@ public final class PortfolioController {
             Board board = board(request);
             String ticker = parameters.text(request, "ticker");
             if (ticker.isBlank()) throw new IllegalArgumentException("Выберите инструмент Московской биржи");
+            var quantity = parameters.decimal(request, "quantity", "Количество единиц актива");
+            var price = parameters.decimal(request, "averagePrice", "Средняя цена покупки");
             var instrument = moex.instruments(board).stream().filter(item -> item.ticker().equals(ticker))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Инструмент не найден в выбранном режиме MOEX"));
-            long assetId = portfolio.addAsset(instrument.ticker(), board.name(), instrument.name(), instrument.type());
-            views.redirect(request, response, "/portfolio?assetId=" + assetId + "&created=1#position-form");
+            portfolio.addPositionWithAsset(sessions.userId(request), instrument.ticker(), board.name(),
+                    instrument.name(), instrument.type(), quantity, price);
+            views.redirect(request, response, "/portfolio?saved=position");
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
         } catch (IOException exception) {

@@ -12,14 +12,28 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public final class PortfolioRepository {
+    private static final int MYSQL_VALUE_OUT_OF_RANGE = 1264;
     private final Database database = new Database();
     private final CRUD crud = new CRUD();
 
-    public long addAsset(String ticker, String board, String name, String type) throws SQLException {
+    public void addPositionWithAsset(long userId, String ticker, String board, String name, String type,
+                                     BigDecimal quantity, BigDecimal purchasePrice) throws SQLException {
         try (Connection connection = database.connect()) {
-            return crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?) "
-                            + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
-                    ticker, board, name, type);
+            connection.setAutoCommit(false);
+            try {
+                long assetId = crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?) "
+                                + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+                        ticker, board, name, type);
+                addPosition(connection, userId, assetId, quantity, purchasePrice);
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+                throw exception;
+            }
         }
     }
 
@@ -48,6 +62,13 @@ public final class PortfolioRepository {
     }
 
     public void addPosition(long userId, long assetId, BigDecimal quantity, BigDecimal purchasePrice) throws SQLException {
+        try (Connection connection = database.connect()) {
+            addPosition(connection, userId, assetId, quantity, purchasePrice);
+        }
+    }
+
+    private void addPosition(Connection connection, long userId, long assetId, BigDecimal quantity,
+                             BigDecimal purchasePrice) throws SQLException {
         // Compute the weighted average before changing the previous quantity.
         String sql = """
                 INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price) VALUES (?, ?, ?, ?)
@@ -57,8 +78,13 @@ public final class PortfolioRepository {
                             AS DECIMAL(65, 30)) / (quantity + VALUES(quantity)), 4),
                     quantity = quantity + VALUES(quantity)
                 """;
-        try (Connection connection = database.connect()) {
+        try {
             crud.update(connection, sql, userId, assetId, quantity, purchasePrice);
+        } catch (SQLException exception) {
+            if (exception.getErrorCode() == MYSQL_VALUE_OUT_OF_RANGE) {
+                throw new IllegalArgumentException("Итоговое количество превышает допустимый предел", exception);
+            }
+            throw exception;
         }
     }
 
