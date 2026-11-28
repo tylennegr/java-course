@@ -2,8 +2,6 @@
 <%@ include file="fragments/header.jspf" %>
 <c:set var="selectedMode" value="${param.mode == null ? 'FUTURE' : param.mode}" />
 <c:set var="selectedFrequency" value="${param.frequency == null ? '1' : param.frequency}" />
-<c:set var="moneyPattern" value="[+]?[0-9]{1,16}([.,][0-9]{1,8})?" />
-<c:set var="moneyFormat" value="До 16 цифр до запятой и до 8 после неё" />
 <section class="page-heading">
     <p class="eyebrow">Планирование инвестиций</p>
     <h1>Рассчитайте путь к финансовой цели</h1>
@@ -24,10 +22,10 @@
                 </select>
             </label>
             <label data-unused-mode="CAPITAL" ${selectedMode == 'CAPITAL' ? 'hidden' : ''}>Начальный капитал, ₽
-                <input name="capital" inputmode="decimal" maxlength="26" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'CAPITAL' ? 'disabled' : 'required'} value="<c:out value='${param.capital == null ? "100000" : param.capital}' />">
+                <input name="capital" inputmode="decimal" maxlength="${moneyMaxLength}" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'CAPITAL' ? 'disabled' : 'required'} value="<c:out value='${param.capital == null ? "100000" : param.capital}' />">
             </label>
             <label data-unused-mode="CONTRIBUTION" ${selectedMode == 'CONTRIBUTION' ? 'hidden' : ''}>Пополнение за выбранный период, ₽
-                <input name="contribution" inputmode="decimal" maxlength="26" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'CONTRIBUTION' ? 'disabled' : 'required'} value="<c:out value='${param.contribution == null ? "10000" : param.contribution}' />">
+                <input name="contribution" inputmode="decimal" maxlength="${moneyMaxLength}" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'CONTRIBUTION' ? 'disabled' : 'required'} value="<c:out value='${param.contribution == null ? "10000" : param.contribution}' />">
             </label>
             <label>Периодичность пополнений
                 <select name="frequency" required>
@@ -46,7 +44,7 @@
                 <input name="inflationRate" inputmode="decimal" required maxlength="26" value="<c:out value='${param.inflationRate == null ? "5" : param.inflationRate}' />">
             </label>
             <label data-unused-mode="FUTURE" ${selectedMode == 'FUTURE' ? 'hidden' : ''}>Целевая сумма, ₽ (больше нуля)
-                <input name="target" inputmode="decimal" maxlength="26" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'FUTURE' ? 'disabled' : 'required'} value="<c:out value='${param.target == null ? "1000000" : param.target}' />">
+                <input name="target" inputmode="decimal" maxlength="${moneyMaxLength}" pattern="${moneyPattern}" title="${moneyFormat}" ${selectedMode == 'FUTURE' ? 'disabled' : 'required'} value="<c:out value='${param.target == null ? "1000000" : param.target}' />">
             </label>
             <label data-unused-mode="FUTURE" ${selectedMode == 'FUTURE' ? 'hidden' : ''}>В каких ценах задана цель
                 <select name="basis" ${selectedMode == 'FUTURE' ? 'disabled' : 'required'}>
@@ -57,7 +55,7 @@
             <div class="full-width"><button type="submit">Рассчитать</button></div>
         </form>
         <p class="hint">Проценты и инфляция начисляются ежемесячно по ставке «годовая / 12». Пополнения поступают в конце каждого 1-го, 3-го или 12-го месяца; неполный период не пополняется. Укажите сумму одного пополнения, а не месячный эквивалент.</p>
-        <p class="hint">В суммах можно вводить до 16 цифр до запятой и до 8 после неё. Срок — до 1200 месяцев, ставки — от −100 до 1000% годовых. Если цель уже достигнута начальным капиталом, необходимый срок — 0 месяцев. Отрицательная ставка уменьшает баланс ежемесячно по указанной формуле.</p>
+        <p class="hint"><c:out value="${moneyFormat}" />. Срок — до 1200 месяцев, ставки — от −100 до 1000% годовых. Если цель уже достигнута начальным капиталом, необходимый срок — 0 месяцев. Отрицательная ставка уменьшает баланс ежемесячно по указанной формуле.</p>
     </section>
     <section class="card results" aria-live="polite">
         <h2>Результат расчёта</h2>

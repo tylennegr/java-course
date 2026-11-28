@@ -77,6 +77,9 @@ public final class BudgetsController {
     public void cancel(HttpServletRequest request, HttpServletResponse response) throws Exception {
         LocalDate month = month(request);
         try {
+            if (!month.equals(LocalDate.now().withDayOfMonth(1))) {
+                throw new IllegalArgumentException("Отмена лимита доступна для текущего месяца");
+            }
             budgets.cancelBudget(sessions.userId(request), parameters.id(request, "categoryId"));
             views.redirect(request, response, "/budgets?month=" + YearMonth.from(month) + "&cancelled=1");
         } catch (IllegalArgumentException exception) {

@@ -1,6 +1,7 @@
 package investments;
 
 import model.Plan;
+import validation.MoneyAmounts;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -11,7 +12,6 @@ public final class InvestmentCalculator {
     private static final int MONTHS_PER_YEAR = 12;
     private static final MathContext MC = new MathContext(30, RoundingMode.HALF_UP);
     public static final int MAX_MONTHS = 1200;
-    private static final BigDecimal MAX_MONEY = new BigDecimal("10000000000000000");
     private static final BigDecimal MIN_RATE = new BigDecimal("-100");
     private static final BigDecimal MAX_RATE = new BigDecimal("1000");
     private static final int RETURN_SCALE = 6;
@@ -180,9 +180,9 @@ public final class InvestmentCalculator {
     }
 
     private void money(BigDecimal amount) {
-        if (amount == null || amount.signum() < 0 || amount.compareTo(MAX_MONEY) > 0
-                || amount.precision() > 40 || Math.abs((long) amount.scale()) > 20)
-            throw new IllegalArgumentException("Суммы должны быть от 0 до 10 000 000 000 000 000 ₽; требуемая сумма за пределами диапазона не поддерживается");
+        if (!MoneyAmounts.isValid(amount))
+            throw new IllegalArgumentException(MoneyAmounts.FORMAT_DESCRIPTION
+                    + "; требуемая сумма за пределами диапазона не поддерживается");
     }
 
     private void rate(BigDecimal rate) {

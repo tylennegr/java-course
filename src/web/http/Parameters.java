@@ -1,6 +1,7 @@
 package web.http;
 
 import jakarta.servlet.http.HttpServletRequest;
+import validation.MoneyAmounts;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -17,6 +18,18 @@ public final class Parameters {
             throw new IllegalArgumentException(label + ": введите число (до 16 цифр и 8 знаков после запятой)");
         }
         return new BigDecimal(value);
+    }
+
+    public BigDecimal money(HttpServletRequest request, String name, String label) {
+        String value = text(request, name);
+        if (value.length() > MoneyAmounts.MAX_LENGTH || !value.matches(MoneyAmounts.INPUT_PATTERN)) {
+            throw new IllegalArgumentException(label + ": " + MoneyAmounts.FORMAT_DESCRIPTION);
+        }
+        BigDecimal amount = new BigDecimal(value.replace(',', '.'));
+        if (!MoneyAmounts.isValid(amount)) {
+            throw new IllegalArgumentException(label + ": " + MoneyAmounts.FORMAT_DESCRIPTION);
+        }
+        return amount;
     }
 
     public long id(HttpServletRequest request, String name) {
