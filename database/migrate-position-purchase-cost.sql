@@ -4,9 +4,17 @@ USE finance_course;
 
 ALTER TABLE positions ADD COLUMN purchase_cost DECIMAL(36, 10) NULL AFTER quantity;
 
-UPDATE positions
-SET purchase_cost = quantity * average_purchase_price,
-    updated_at = updated_at;
+-- Older databases may not have the automatically updated timestamp.
+SET @backfill_purchase_cost = CONCAT(
+    'UPDATE positions SET purchase_cost = quantity * average_purchase_price',
+    IF(EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'positions' AND COLUMN_NAME = 'updated_at'
+    ), ', updated_at = updated_at', '')
+);
+PREPARE backfill_purchase_cost FROM @backfill_purchase_cost;
+EXECUTE backfill_purchase_cost;
+DEALLOCATE PREPARE backfill_purchase_cost;
 
 ALTER TABLE positions
     MODIFY COLUMN purchase_cost DECIMAL(36, 10) NOT NULL,
