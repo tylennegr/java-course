@@ -14,6 +14,7 @@ public final class InvestmentCalculator {
     private static final BigDecimal MAX_MONEY = new BigDecimal("10000000000000000");
     private static final BigDecimal MIN_RATE = new BigDecimal("-100");
     private static final BigDecimal MAX_RATE = new BigDecimal("1000");
+    private static final int RETURN_SCALE = 6;
 
     public enum Mode { FUTURE, CONTRIBUTION, CAPITAL, TERM, RETURN }
 
@@ -89,20 +90,24 @@ public final class InvestmentCalculator {
         } else if (mode == Mode.RETURN) {
             if (value(capital, contribution, months, MAX_RATE, inflationRate, frequency, realGoal).compareTo(target) < 0)
                 throw unreachable("Даже доходность 1000% годовых не достигает цели. Проверьте капитал, пополнения и срок");
-            BigDecimal low = MIN_RATE;
-            BigDecimal high = MAX_RATE;
-            if (value(capital, contribution, months, low, inflationRate, frequency, realGoal).compareTo(target) >= 0) {
+            long low = MIN_RATE.movePointRight(RETURN_SCALE).longValueExact();
+            long high = MAX_RATE.movePointRight(RETURN_SCALE).longValueExact();
+            if (value(capital, contribution, months, MIN_RATE, inflationRate, frequency, realGoal).compareTo(target) >= 0) {
                 high = low;
                 note = "Цель достигается уже на нижней границе поддерживаемой доходности −100% годовых.";
             } else {
-                for (int iteration = 0; iteration < 80; iteration++) {
-                    BigDecimal middle = low.add(high).divide(BigDecimal.valueOf(2), MC);
-                    if (value(capital, contribution, months, middle, inflationRate, frequency, realGoal).compareTo(target) >= 0) high = middle;
-                    else low = middle;
+                while (high - low > 1) {
+                    long middle = low + (high - low) / 2;
+                    BigDecimal rate = BigDecimal.valueOf(middle, RETURN_SCALE);
+                    if (value(capital, contribution, months, rate, inflationRate, frequency, realGoal).compareTo(target) >= 0) {
+                        high = middle;
+                    } else {
+                        low = middle;
+                    }
                 }
-                note = "Расчётная доходность округлена вверх до 6 знаков; итог пересчитан. Это математическое условие, а не прогноз.";
+                note = "Найдена минимальная годовая доходность с точностью до 6 знаков после запятой.";
             }
-            returnRate = high.setScale(6, RoundingMode.CEILING);
+            returnRate = BigDecimal.valueOf(high, RETURN_SCALE);
             solved = returnRate;
         }
         List<Year> years = projection(capital, contribution, months, returnRate, frequency);

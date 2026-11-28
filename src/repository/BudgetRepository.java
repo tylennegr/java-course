@@ -13,20 +13,18 @@ import java.util.List;
 public final class BudgetRepository {
     private final Database database = new Database();
     private final CRUD crud = new CRUD();
-
-    public boolean ownsExpenseCategory(long userId, long categoryId) throws SQLException {
-        try (Connection connection = database.connect()) {
-            return !crud.select(connection, "SELECT 1 FROM categories WHERE id = ? AND user_id = ? AND kind = ?",
-                    result -> 1, categoryId, userId, "EXPENSE").isEmpty();
-        }
-    }
+    private final CategoryRepository categories = new CategoryRepository();
 
     public void setBudget(long userId, long categoryId, LocalDate effectiveDate, BigDecimal limit) throws SQLException {
         String sql = "INSERT INTO budgets(user_id, category_id, month_start, limit_amount, is_active) VALUES (?, ?, ?, ?, TRUE) "
                 + "ON DUPLICATE KEY UPDATE limit_amount = VALUES(limit_amount), is_active = TRUE";
-        try (Connection connection = database.connect()) {
+        database.inTransaction(connection -> {
+            if (categories.lockKind(connection, userId, categoryId).filter("EXPENSE"::equals).isEmpty()) {
+                throw new IllegalArgumentException("Категория не принадлежит пользователю или имеет другой тип");
+            }
             crud.update(connection, sql, userId, categoryId, effectiveDate, limit);
-        }
+            return null;
+        });
     }
 
     public boolean cancelBudget(long userId, long categoryId, LocalDate effectiveDate) throws SQLException {

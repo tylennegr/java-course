@@ -13,17 +13,20 @@
 <section class="card">
     <h2>Оценка портфеля</h2>
     <div class="summary">
-        <div><span>Стоимость портфеля</span><strong><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
+        <div><span>Стоимость портфеля</span><strong><c:choose><c:when test="${summary.currentValue != null}"><fmt:formatNumber value="${summary.currentValue}" minFractionDigits="2" maxFractionDigits="2" /> ₽</c:when><c:otherwise>—</c:otherwise></c:choose></strong></div>
         <div><span>Всего вложено</span><strong><fmt:formatNumber value="${summary.invested}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
-        <div><span>Прибыль / убыток</span><strong class="${summary.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</strong></div>
+        <div><span>Прибыль / убыток</span><strong class="${summary.profit == null ? '' : (summary.profit < 0 ? 'expense' : 'income')}"><c:choose><c:when test="${summary.profit != null}"><fmt:formatNumber value="${summary.profit}" minFractionDigits="2" maxFractionDigits="2" /> ₽</c:when><c:otherwise>—</c:otherwise></c:choose></strong></div>
     </div>
+    <c:if test="${summary.currentValue == null}">
+        <p class="hint">Для общей оценки нужны котировки всех позиций. Доли рассчитаны по позициям с котировками.</p>
+    </c:if>
     <p class="hint">Вне торгов используется последняя доступная цена. Все суммы — в рублях; облигации оцениваются по чистой цене без НКД, купоны, комиссии и налоги не учитываются.</p>
     <form method="post" action="${pageContext.request.contextPath}/portfolio/refresh">
         <input type="hidden" name="csrf" value="${csrf}">
         <button type="submit" ${empty positions ? 'disabled' : ''}>Обновить котировки MOEX</button>
     </form>
     <c:if test="${not empty quoteRefresh}">
-        <p class="hint">Котировки обновлены <c:out value="${quoteRefreshTime}" /> (Москва).</p>
+        <p class="hint">Котировки проверены <c:out value="${quoteRefreshTime}" /> (Москва).</p>
         <c:forEach var="message" items="${quoteRefresh.messages}"><p class="expense"><c:out value="${message}" /></p></c:forEach>
     </c:if>
 </section>
@@ -42,10 +45,13 @@
                             <td><strong><c:out value="${asset.ticker}" /></strong><br><c:out value="${asset.name}" /><br><small>${asset.type == 'STOCK' ? 'Акция или ДР' : (asset.type == 'BOND' ? 'Облигация' : 'Фонд')}</small></td>
                             <td class="money"><fmt:formatNumber value="${position.quantity}" maxFractionDigits="6" /></td>
                             <td class="money"><fmt:formatNumber value="${position.averagePrice}" minFractionDigits="2" maxFractionDigits="4" /></td>
-                            <td class="money"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></td>
-                            <td class="money"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                            <td class="money"><c:choose>
+                                <c:when test="${position.latestPrice != null}"><fmt:formatNumber value="${position.latestPrice}" minFractionDigits="2" maxFractionDigits="4" /><br><small><c:out value="${position.quotedAt.toString().replace('T', ' ')}" /> (Москва)</small></c:when>
+                                <c:otherwise>Нет котировки</c:otherwise>
+                            </c:choose></td>
+                            <td class="money"><c:choose><c:when test="${position.currentValue != null}"><fmt:formatNumber value="${position.currentValue}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td class="money"><fmt:formatNumber value="${position.invested}" minFractionDigits="2" maxFractionDigits="2" /></td>
-                            <td class="money ${position.profit < 0 ? 'expense' : 'income'}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                            <td class="money ${position.profit == null ? '' : (position.profit < 0 ? 'expense' : 'income')}"><c:choose><c:when test="${position.profit != null}"><fmt:formatNumber value="${position.profit}" minFractionDigits="2" maxFractionDigits="2" /></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                             <td><div class="actions row-actions">
                                 <c:url var="editUrl" value="/portfolio"><c:param name="edit" value="${position.assetId}" /></c:url>
                                 <a class="button secondary small" href="<c:out value='${editUrl}' />#position-edit-dialog"

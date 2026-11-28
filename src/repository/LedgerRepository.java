@@ -19,6 +19,7 @@ public final class LedgerRepository {
             + "COALESCE(SUM(CASE WHEN kind = 'EXPENSE' THEN amount ELSE 0 END), 0) AS expense ";
     private final Database database;
     private final CRUD crud;
+    private final CategoryRepository categories = new CategoryRepository();
 
     public LedgerRepository() {
         this.database = new Database();
@@ -29,18 +30,20 @@ public final class LedgerRepository {
                          LocalDate date, String note) throws SQLException {
         String sql = "INSERT INTO finance_transactions(user_id, account_id, category_id, kind, amount, occurred_on, note) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (Connection connection = database.connect()) {
+        return database.inTransaction(connection -> {
+            validateRelations(connection, userId, accountId, categoryId, kind);
             return crud.insert(connection, sql, userId, accountId, categoryId, kind, amount, date, note);
-        }
+        });
     }
 
     public int updateEntry(long userId, long entryId, long accountId, long categoryId, String kind,
                             BigDecimal amount, LocalDate date, String note) throws SQLException {
         String sql = "UPDATE finance_transactions SET account_id = ?, category_id = ?, kind = ?, amount = ?, "
                 + "occurred_on = ?, note = ? WHERE id = ? AND user_id = ?";
-        try (Connection connection = database.connect()) {
+        return database.inTransaction(connection -> {
+            validateRelations(connection, userId, accountId, categoryId, kind);
             return crud.update(connection, sql, accountId, categoryId, kind, amount, date, note, entryId, userId);
-        }
+        });
     }
 
     public int deleteEntry(long userId, long entryId) throws SQLException {
@@ -91,17 +94,14 @@ public final class LedgerRepository {
         }
     }
 
-    public boolean ownsAccount(long userId, long accountId) throws SQLException {
-        try (Connection connection = database.connect()) {
-            return !crud.select(connection, "SELECT 1 FROM accounts WHERE id = ? AND user_id = ?",
-                    result -> 1, accountId, userId).isEmpty();
+    private void validateRelations(Connection connection, long userId, long accountId, long categoryId, String kind)
+            throws SQLException {
+        if (crud.select(connection, "SELECT 1 FROM accounts WHERE id = ? AND user_id = ?",
+                result -> 1, accountId, userId).isEmpty()) {
+            throw new IllegalArgumentException("Счёт не принадлежит пользователю");
         }
-    }
-
-    public boolean ownsCategory(long userId, long categoryId, String kind) throws SQLException {
-        try (Connection connection = database.connect()) {
-            return !crud.select(connection, "SELECT 1 FROM categories WHERE id = ? AND user_id = ? AND kind = ?",
-                    result -> 1, categoryId, userId, kind).isEmpty();
+        if (categories.lockKind(connection, userId, categoryId).filter(kind::equals).isEmpty()) {
+            throw new IllegalArgumentException("Категория не принадлежит пользователю или имеет другой тип");
         }
     }
 

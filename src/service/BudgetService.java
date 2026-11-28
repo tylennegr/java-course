@@ -13,9 +13,6 @@ public final class BudgetService {
 
     public void setBudget(long userId, long categoryId, BigDecimal limit) throws SQLException {
         validateLimit(limit);
-        if (!repository.ownsExpenseCategory(userId, categoryId)) {
-            throw new IllegalArgumentException("Категория не принадлежит пользователю или имеет другой тип");
-        }
         repository.setBudget(userId, categoryId, LocalDate.now(), limit);
     }
 

@@ -7,6 +7,7 @@ import model.MarketQuote;
 import model.PositionData;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -21,35 +22,25 @@ public final class PortfolioRepository {
 
     public void addPosition(long userId, Asset asset, BigDecimal quantity, BigDecimal purchasePrice,
                             MarketQuote quote) throws SQLException {
-        try (Connection connection = database.connect()) {
-            connection.setAutoCommit(false);
-            try {
-                long assetId = asset.getId();
-                if (assetId == 0) {
-                    assetId = crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?) "
-                                    + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
-                            asset.getTicker(), asset.getBoard(), asset.getName(), asset.getType());
-                }
-                if (quote != null) {
-                    saveQuote(connection, assetId, quote.quotedAt(), quote.price());
-                }
-                addPosition(connection, userId, assetId, quantity, purchasePrice);
-                connection.commit();
-            } catch (SQLException | RuntimeException exception) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    exception.addSuppressed(rollbackFailure);
-                }
-                throw exception;
+        database.inTransaction(connection -> {
+            long assetId = asset.getId();
+            if (assetId == 0) {
+                assetId = crud.insert(connection, "INSERT INTO assets(ticker, board, name, asset_type) VALUES (?, ?, ?, ?) "
+                                + "ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+                        asset.getTicker(), asset.getBoard(), asset.getName(), asset.getType());
             }
-        }
+            if (quote != null) {
+                saveQuote(connection, assetId, quote.quotedAt(), quote.price());
+            }
+            addPosition(connection, userId, assetId, quantity, purchasePrice);
+            return null;
+        });
     }
 
     public List<Asset> getAssets(long userId) throws SQLException {
         String sql = "SELECT a.id, a.ticker, a.board, a.name, a.asset_type "
                 + "FROM assets a JOIN positions p ON p.asset_id = a.id "
-                + "WHERE p.user_id = ? AND EXISTS (SELECT 1 FROM quotes q WHERE q.asset_id = a.id AND q.price > 0) "
+                + "WHERE p.user_id = ? "
                 + "ORDER BY a.ticker, a.board";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, this::readAsset, userId);
@@ -85,18 +76,15 @@ public final class PortfolioRepository {
 
     private void addPosition(Connection connection, long userId, long assetId, BigDecimal quantity,
                              BigDecimal purchasePrice) throws SQLException {
-        // Compute the weighted average before changing the previous quantity.
         String sql = """
-                INSERT INTO positions(user_id, asset_id, quantity, average_purchase_price)
+                INSERT INTO positions(user_id, asset_id, quantity, purchase_cost)
                 SELECT ?, ?, ?, ? FROM DUAL WHERE EXISTS (SELECT 1 FROM quotes WHERE asset_id = ? AND price > 0)
                 ON DUPLICATE KEY UPDATE
-                    average_purchase_price = ROUND(
-                        CAST(quantity * average_purchase_price + VALUES(quantity) * VALUES(average_purchase_price)
-                            AS DECIMAL(65, 30)) / (quantity + VALUES(quantity)), 4),
+                    purchase_cost = purchase_cost + VALUES(purchase_cost),
                     quantity = quantity + VALUES(quantity)
                 """;
         try {
-            if (crud.update(connection, sql, userId, assetId, quantity, purchasePrice, assetId) == 0) {
+            if (crud.update(connection, sql, userId, assetId, quantity, quantity.multiply(purchasePrice), assetId) == 0) {
                 throw new IllegalArgumentException("Для добавления позиции нужна рублёвая котировка MOEX");
             }
         } catch (SQLException exception) {
@@ -108,11 +96,24 @@ public final class PortfolioRepository {
     }
 
     public int updatePosition(long userId, long assetId, BigDecimal quantity, BigDecimal averagePrice) throws SQLException {
-        String sql = "UPDATE positions SET quantity = ?, average_purchase_price = ? WHERE user_id = ? AND asset_id = ? "
-                + "AND EXISTS (SELECT 1 FROM quotes WHERE quotes.asset_id = positions.asset_id AND price > 0)";
-        try (Connection connection = database.connect()) {
-            return crud.update(connection, sql, quantity, averagePrice, userId, assetId);
-        }
+        return database.inTransaction(connection -> {
+            var updatedCost = crud.select(connection,
+                    "SELECT quantity, purchase_cost FROM positions WHERE user_id = ? AND asset_id = ? FOR UPDATE",
+                    row -> {
+                        BigDecimal previousQuantity = row.getBigDecimal("quantity");
+                        BigDecimal previousCost = row.getBigDecimal("purchase_cost");
+                        if (averagePrice.compareTo(PositionData.averagePrice(previousCost, previousQuantity)) == 0) {
+                            return previousCost.multiply(quantity).divide(previousQuantity, 10, RoundingMode.HALF_UP);
+                        }
+                        return quantity.multiply(averagePrice);
+                    }, userId, assetId).stream().findFirst();
+            if (updatedCost.isEmpty()) {
+                return 0;
+            }
+            crud.update(connection, "UPDATE positions SET quantity = ?, purchase_cost = ? WHERE user_id = ? AND asset_id = ?",
+                    quantity, updatedCost.get(), userId, assetId);
+            return 1;
+        });
     }
 
     public int deletePosition(long userId, long assetId) throws SQLException {
@@ -134,16 +135,17 @@ public final class PortfolioRepository {
     }
 
     public List<PositionData> getPositions(long userId) throws SQLException {
-        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.average_purchase_price, q.price, q.quoted_at "
+        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.purchase_cost, q.price, q.quoted_at "
                 + "FROM positions p JOIN assets a ON a.id = p.asset_id "
-                + "JOIN quotes q ON q.id = (SELECT q2.id FROM quotes q2 "
+                + "LEFT JOIN quotes q ON q.id = (SELECT q2.id FROM quotes q2 "
                 + "WHERE q2.asset_id = p.asset_id AND q2.price > 0 ORDER BY q2.quoted_at DESC LIMIT 1) "
                 + "WHERE p.user_id = ? ORDER BY a.ticker";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, result -> {
                 var data = new PositionData(result.getLong("asset_id"), result.getString("ticker"),
-                        result.getBigDecimal("quantity"), result.getBigDecimal("average_purchase_price"), result.getBigDecimal("price"));
-                data.setQuotedAt(result.getTimestamp("quoted_at").toLocalDateTime());
+                        result.getBigDecimal("quantity"), result.getBigDecimal("purchase_cost"), result.getBigDecimal("price"));
+                var quotedAt = result.getTimestamp("quoted_at");
+                data.setQuotedAt(quotedAt == null ? null : quotedAt.toLocalDateTime());
                 return data;
             }, userId);
         }

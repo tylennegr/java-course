@@ -160,7 +160,7 @@ public final class MoexClient {
 
     private Result unavailable(List<Asset> assets) {
         return new Result(Map.of(), assets.stream().map(asset -> label(asset)
-                + ": MOEX не ответил корректно. Сохранённая цена оставлена без изменений.").toList());
+                + ": не удалось получить котировку MOEX.").toList());
     }
 
     private Document readDocument(String xml) throws Exception {
@@ -232,7 +232,7 @@ public final class MoexClient {
                 }
                 quotes.put(asset.getId(), new MarketQuote(price, quotedAt));
             } catch (RuntimeException exception) {
-                messages.add(label(asset) + ": подходящей рублёвой котировки нет. Проверьте тикер и режим торгов; сохранённая цена оставлена.");
+                messages.add(label(asset) + ": MOEX не вернула подходящую рублёвую котировку.");
             }
         }
         return new Result(quotes, messages);

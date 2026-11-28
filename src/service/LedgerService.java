@@ -18,7 +18,6 @@ public final class LedgerService {
                          LocalDate date, String note) throws SQLException {
         validateEntry(kind, amount, date);
         validateNote(note);
-        validateRelations(userId, accountId, categoryId, kind);
         return repository.addEntry(userId, accountId, categoryId, kind, amount, date, note);
     }
 
@@ -26,7 +25,6 @@ public final class LedgerService {
                             BigDecimal amount, LocalDate date, String note) throws SQLException {
         validateEntry(kind, amount, date);
         validateNote(note);
-        validateRelations(userId, accountId, categoryId, kind);
         requireUpdated(repository.updateEntry(userId, entryId, accountId, categoryId, kind, amount, date, note));
     }
 
@@ -63,15 +61,6 @@ public final class LedgerService {
     private void validateNote(String note) {
         if (note != null && note.length() > 500) {
             throw new IllegalArgumentException("Примечание должно содержать не более 500 символов");
-        }
-    }
-
-    private void validateRelations(long userId, long accountId, long categoryId, String kind) throws SQLException {
-        if (!repository.ownsAccount(userId, accountId)) {
-            throw new IllegalArgumentException("Счёт не принадлежит пользователю");
-        }
-        if (!repository.ownsCategory(userId, categoryId, kind)) {
-            throw new IllegalArgumentException("Категория не принадлежит пользователю или имеет другой тип");
         }
     }
 

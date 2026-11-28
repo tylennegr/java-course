@@ -71,13 +71,13 @@ CREATE TABLE IF NOT EXISTS positions (
     user_id BIGINT NOT NULL,
     asset_id BIGINT NOT NULL,
     quantity DECIMAL(18, 6) NOT NULL,
-    average_purchase_price DECIMAL(18, 4) NOT NULL,
+    purchase_cost DECIMAL(36, 10) NOT NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_positions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_positions_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
     CONSTRAINT uq_positions_user_asset UNIQUE (user_id, asset_id),
     CONSTRAINT chk_positions_quantity CHECK (quantity > 0),
-    CONSTRAINT chk_positions_price CHECK (average_purchase_price >= 0)
+    CONSTRAINT chk_positions_purchase_cost CHECK (purchase_cost >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS quotes (

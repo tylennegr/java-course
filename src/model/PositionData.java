@@ -1,24 +1,25 @@
 package model;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 public class PositionData {
     private long assetId;
     private String ticker;
     private BigDecimal quantity;
-    private BigDecimal averagePrice;
+    private BigDecimal purchaseCost;
     private BigDecimal price;
     private LocalDateTime quotedAt;
 
     public PositionData() {
     }
 
-    public PositionData(long assetId, String ticker, BigDecimal quantity, BigDecimal averagePrice, BigDecimal price) {
+    public PositionData(long assetId, String ticker, BigDecimal quantity, BigDecimal purchaseCost, BigDecimal price) {
         this.assetId = assetId;
         this.ticker = ticker;
         this.quantity = quantity;
-        this.averagePrice = averagePrice;
+        this.purchaseCost = purchaseCost;
         this.price = price;
     }
 
@@ -47,11 +48,15 @@ public class PositionData {
     }
 
     public BigDecimal getAveragePrice() {
-        return averagePrice;
+        return averagePrice(purchaseCost, quantity);
     }
 
-    public void setAveragePrice(BigDecimal averagePrice) {
-        this.averagePrice = averagePrice;
+    public BigDecimal getPurchaseCost() {
+        return purchaseCost;
+    }
+
+    public static BigDecimal averagePrice(BigDecimal purchaseCost, BigDecimal quantity) {
+        return purchaseCost.divide(quantity, 4, RoundingMode.HALF_UP);
     }
 
     public BigDecimal getPrice() {
@@ -73,6 +78,6 @@ public class PositionData {
     @Override
     public String toString() {
         return "PositionData[assetId=" + assetId + ", ticker=" + ticker + ", quantity=" + quantity
-                + ", averagePrice=" + averagePrice + ", price=" + price + "]";
+                + ", purchaseCost=" + purchaseCost + ", price=" + price + "]";
     }
 }

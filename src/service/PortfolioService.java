@@ -91,9 +91,9 @@ public final class PortfolioService {
     public List<Position> getPositions(long userId) throws SQLException {
         List<Position> positions = new ArrayList<>();
         for (PositionData data : repository.getPositions(userId)) {
-            BigDecimal invested = data.getQuantity().multiply(data.getAveragePrice());
-            BigDecimal current = data.getQuantity().multiply(data.getPrice());
-            BigDecimal profit = current.subtract(invested);
+            BigDecimal invested = data.getPurchaseCost();
+            BigDecimal current = data.getPrice() == null ? null : data.getQuantity().multiply(data.getPrice());
+            BigDecimal profit = current == null ? null : current.subtract(invested);
             var position = new Position(data.getAssetId(), data.getTicker(), data.getQuantity(),
                     data.getAveragePrice(), data.getPrice(), invested, current, profit);
             position.setQuotedAt(data.getQuotedAt());
@@ -105,11 +105,16 @@ public final class PortfolioService {
     public PortfolioSummary getSummary(List<Position> positions) {
         BigDecimal invested = BigDecimal.ZERO;
         BigDecimal current = BigDecimal.ZERO;
+        boolean complete = true;
         for (Position position : positions) {
             invested = invested.add(position.getInvested());
-            current = current.add(position.getCurrentValue());
+            if (position.getCurrentValue() == null) {
+                complete = false;
+            } else {
+                current = current.add(position.getCurrentValue());
+            }
         }
-        return new PortfolioSummary(invested, current, current.subtract(invested));
+        return new PortfolioSummary(invested, complete ? current : null, complete ? current.subtract(invested) : null);
     }
 
     public List<PortfolioSlice> getAllocation(List<Position> positions, List<Asset> assets) {
@@ -121,7 +126,7 @@ public final class PortfolioService {
         BigDecimal total = BigDecimal.ZERO;
         for (Position position : positions) {
             String type = types.get(position.getAssetId());
-            if (type == null) {
+            if (type == null || position.getCurrentValue() == null) {
                 continue;
             }
             values.merge(type, position.getCurrentValue(), BigDecimal::add);
