@@ -63,7 +63,13 @@ CREATE TABLE IF NOT EXISTS assets (
     board VARCHAR(20) NOT NULL,
     name VARCHAR(255) NOT NULL,
     asset_type ENUM('STOCK', 'BOND', 'FUND') NOT NULL,
-    CONSTRAINT uq_assets_ticker_board UNIQUE (ticker, board)
+    price DECIMAL(18, 4) NULL,
+    quoted_at DATETIME NULL,
+    CONSTRAINT uq_assets_ticker_board UNIQUE (ticker, board),
+    CONSTRAINT chk_assets_quote CHECK (
+        (price IS NULL AND quoted_at IS NULL)
+        OR (price IS NOT NULL AND price > 0 AND quoted_at IS NOT NULL)
+    )
 );
 
 CREATE TABLE IF NOT EXISTS positions (
@@ -78,12 +84,4 @@ CREATE TABLE IF NOT EXISTS positions (
     CONSTRAINT uq_positions_user_asset UNIQUE (user_id, asset_id),
     CONSTRAINT chk_positions_quantity CHECK (quantity > 0),
     CONSTRAINT chk_positions_purchase_cost CHECK (purchase_cost >= 0)
-);
-
-CREATE TABLE IF NOT EXISTS quotes (
-    asset_id BIGINT PRIMARY KEY,
-    quoted_at DATETIME NOT NULL,
-    price DECIMAL(18, 4) NOT NULL,
-    CONSTRAINT fk_quotes_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
-    CONSTRAINT chk_quotes_price CHECK (price > 0)
 );

@@ -67,8 +67,7 @@ public final class PortfolioRepository {
     }
 
     public boolean hasQuote(Asset asset) throws SQLException {
-        String sql = "SELECT 1 FROM quotes q JOIN assets a ON a.id = q.asset_id "
-                + "WHERE a.ticker = ? AND a.board = ? AND q.price > 0 LIMIT 1";
+        String sql = "SELECT 1 FROM assets WHERE ticker = ? AND board = ? AND price > 0";
         try (Connection connection = database.connect()) {
             return !crud.select(connection, sql, result -> 1, asset.getTicker(), asset.getBoard()).isEmpty();
         }
@@ -78,13 +77,13 @@ public final class PortfolioRepository {
                              BigDecimal purchasePrice) throws SQLException {
         String sql = """
                 INSERT INTO positions(user_id, asset_id, quantity, purchase_cost)
-                SELECT ?, ?, ?, ? FROM DUAL WHERE EXISTS (SELECT 1 FROM quotes WHERE asset_id = ? AND price > 0)
+                SELECT ?, id, ?, ? FROM assets WHERE id = ? AND price > 0
                 ON DUPLICATE KEY UPDATE
                     purchase_cost = purchase_cost + VALUES(purchase_cost),
                     quantity = quantity + VALUES(quantity)
                 """;
         try {
-            if (crud.update(connection, sql, userId, assetId, quantity, quantity.multiply(purchasePrice), assetId) == 0) {
+            if (crud.update(connection, sql, userId, quantity, quantity.multiply(purchasePrice), assetId) == 0) {
                 throw new IllegalArgumentException("Для добавления позиции нужна рублёвая котировка MOEX");
             }
         } catch (SQLException exception) {
@@ -130,20 +129,16 @@ public final class PortfolioRepository {
 
     private void saveQuote(Connection connection, long assetId, LocalDateTime quotedAt, BigDecimal price)
             throws SQLException {
-        // Compare against the previous timestamp before assigning the new one.
         String sql = """
-                INSERT INTO quotes(asset_id, quoted_at, price) VALUES (?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    price = IF(VALUES(quoted_at) > quoted_at, VALUES(price), price),
-                    quoted_at = GREATEST(quoted_at, VALUES(quoted_at))
+                UPDATE assets SET price = ?, quoted_at = ?
+                WHERE id = ? AND (quoted_at IS NULL OR quoted_at < ?)
                 """;
-        crud.update(connection, sql, assetId, quotedAt, price);
+        crud.update(connection, sql, price, quotedAt, assetId, quotedAt);
     }
 
     public List<PositionData> getPositions(long userId) throws SQLException {
-        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.purchase_cost, q.price, q.quoted_at "
+        String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.purchase_cost, a.price, a.quoted_at "
                 + "FROM positions p JOIN assets a ON a.id = p.asset_id "
-                + "LEFT JOIN quotes q ON q.asset_id = p.asset_id AND q.price > 0 "
                 + "WHERE p.user_id = ? ORDER BY a.ticker";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, result -> {
