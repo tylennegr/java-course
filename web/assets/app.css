@@ -172,8 +172,26 @@ label {
     font-size: 14px;
 }
 
-#investment-calculator [data-unused-mode][hidden] {
+#investment-calculator [data-unused-mode][hidden],
+#calculator-tax-rate[hidden] {
     display: none;
+}
+
+.calculator-tax-toggle {
+    display: flex;
+    align-items: center;
+    align-self: center;
+    gap: 10px;
+    min-height: 44px;
+}
+
+.calculator-tax-toggle input {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--accent);
 }
 
 input,

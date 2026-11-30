@@ -7,8 +7,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import web.http.Parameters;
 import web.view.Views;
 import java.math.BigDecimal;
+import java.util.List;
 
 public final class CalculatorController {
+    private static final List<InvestmentCalculator.TaxRate> TAX_RATES =
+            List.of(InvestmentCalculator.TaxRate.THIRTEEN, InvestmentCalculator.TaxRate.FIFTEEN);
+
     private final InvestmentCalculator calculator = new InvestmentCalculator();
     private final Parameters parameters = new Parameters();
     private final Views views = new Views();
@@ -17,6 +21,7 @@ public final class CalculatorController {
         request.setAttribute("moneyPattern", MoneyAmounts.INPUT_PATTERN);
         request.setAttribute("moneyMaxLength", MoneyAmounts.MAX_LENGTH);
         request.setAttribute("moneyFormat", MoneyAmounts.FORMAT_DESCRIPTION);
+        request.setAttribute("taxRates", TAX_RATES);
         views.render(request, response, "calculator");
     }
 
@@ -43,8 +48,14 @@ public final class CalculatorController {
             String basis = mode == InvestmentCalculator.Mode.FUTURE ? "nominal" : parameters.text(request, "basis");
             if (!basis.equals("nominal") && !basis.equals("real"))
                 throw new IllegalArgumentException("Выберите, в каких ценах задана цель");
+            InvestmentCalculator.TaxRate taxRate = InvestmentCalculator.TaxRate.NONE;
+            if ("on".equals(parameters.text(request, "taxEnabled"))) {
+                String selectedTaxRate = parameters.text(request, "taxRate");
+                taxRate = TAX_RATES.stream().filter(option -> option.name().equals(selectedTaxRate)).findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Выберите ставку налога из списка"));
+            }
             request.setAttribute("result", calculator.solve(mode, capital, contribution, months, returnRate,
-                    inflationRate, frequency, target, basis.equals("real")));
+                    inflationRate, frequency, target, basis.equals("real"), taxRate));
         } catch (IllegalArgumentException | ArithmeticException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("error", exception.getMessage());

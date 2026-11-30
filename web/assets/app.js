@@ -101,6 +101,18 @@ if (calculatorForm && calculatorMode) {
     };
     calculatorMode.addEventListener('change', updateCalculatorFields);
     updateCalculatorFields();
+
+    const taxEnabled = calculatorForm.elements.taxEnabled;
+    const taxRate = calculatorForm.elements.taxRate;
+    const taxRateField = taxRate.closest('label');
+    const taxHint = calculatorForm.querySelector('[data-tax-hint]');
+    const updateTaxFields = () => {
+        taxRateField.hidden = !taxEnabled.checked;
+        taxRate.disabled = !taxEnabled.checked;
+        taxHint.hidden = !taxEnabled.checked;
+    };
+    taxEnabled.addEventListener('change', updateTaxFields);
+    updateTaxFields();
 }
 
 document.querySelectorAll('#calculator-projection .projection-toggle').forEach(button => {

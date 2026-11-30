@@ -18,6 +18,34 @@ public final class InvestmentCalculator {
 
     public enum Mode { FUTURE, CONTRIBUTION, CAPITAL, TERM, RETURN }
 
+    public enum TaxRate {
+        NONE(0), THIRTEEN(13), FIFTEEN(15);
+
+        private final int percent;
+        private final BigDecimal fraction;
+
+        TaxRate(int percent) {
+            this.percent = percent;
+            this.fraction = BigDecimal.valueOf(percent, 2);
+        }
+
+        public int getPercent() {
+            return percent;
+        }
+
+        private BigDecimal tax(BigDecimal balance, BigDecimal invested) {
+            return balance.subtract(invested).max(BigDecimal.ZERO).multiply(fraction);
+        }
+
+        private BigDecimal net(BigDecimal balance, BigDecimal invested) {
+            return balance.subtract(tax(balance, invested));
+        }
+
+        private BigDecimal taxableBalance(BigDecimal balance, BigDecimal invested) {
+            return balance.subtract(balance.subtract(invested).multiply(fraction));
+        }
+    }
+
     public Plan calculate(BigDecimal capital, BigDecimal contribution, int months,
                           BigDecimal returnRate, BigDecimal inflationRate) {
         return calculate(capital, contribution, months, returnRate, inflationRate, 1);
@@ -39,6 +67,13 @@ public final class InvestmentCalculator {
     public Result solve(Mode mode, BigDecimal capital, BigDecimal contribution, int months,
                         BigDecimal returnRate, BigDecimal inflationRate, int frequency,
                         BigDecimal target, boolean realGoal) {
+        return solve(mode, capital, contribution, months, returnRate, inflationRate, frequency,
+                target, realGoal, TaxRate.NONE);
+    }
+
+    public Result solve(Mode mode, BigDecimal capital, BigDecimal contribution, int months,
+                        BigDecimal returnRate, BigDecimal inflationRate, int frequency,
+                        BigDecimal target, boolean realGoal, TaxRate taxRate) {
         if (mode == null) throw new IllegalArgumentException("Выберите режим расчёта");
         validate(capital, contribution, months, returnRate, inflationRate, frequency);
         BigDecimal solved = null;
@@ -49,15 +84,23 @@ public final class InvestmentCalculator {
         }
         if (mode == Mode.CONTRIBUTION || mode == Mode.CAPITAL) {
             BigDecimal nominalTarget = realGoal ? target.multiply(factor(inflationRate).pow(months, MC), MC) : target;
-            BigDecimal base = future(mode == Mode.CAPITAL ? BigDecimal.ZERO : capital,
-                    mode == Mode.CONTRIBUTION ? BigDecimal.ZERO : contribution, months, returnRate, frequency);
+            BigDecimal baseCapital = mode == Mode.CAPITAL ? BigDecimal.ZERO : capital;
+            BigDecimal baseContribution = mode == Mode.CONTRIBUTION ? BigDecimal.ZERO : contribution;
+            BigDecimal depositCount = BigDecimal.valueOf(months / frequency);
+            BigDecimal baseInvested = baseCapital.add(baseContribution.multiply(depositCount));
+            BigDecimal unitInvested = mode == Mode.CAPITAL ? BigDecimal.ONE : depositCount;
+            BigDecimal base = future(baseCapital, baseContribution, months, returnRate, frequency);
             BigDecimal unit = future(mode == Mode.CAPITAL ? BigDecimal.ONE : BigDecimal.ZERO,
                     mode == Mode.CONTRIBUTION ? BigDecimal.ONE : BigDecimal.ZERO, months, returnRate, frequency);
-            BigDecimal gap = nominalTarget.subtract(base, MC);
-            if (gap.signum() <= 0) solved = BigDecimal.ZERO.setScale(2);
-            else {
+            if (taxRate.net(base, baseInvested).compareTo(nominalTarget) >= 0) {
+                solved = BigDecimal.ZERO.setScale(2);
+            } else {
                 if (unit.signum() == 0) throw unreachable("За указанный срок не наступает дата пополнения");
-                solved = gap.divide(unit, 2, RoundingMode.CEILING);
+                BigDecimal beforeTax = nominalTarget.subtract(base).divide(unit, 2, RoundingMode.CEILING);
+                // The net balance is the lesser of these two linear balances.
+                BigDecimal withTax = nominalTarget.subtract(taxRate.taxableBalance(base, baseInvested))
+                        .divide(taxRate.taxableBalance(unit, unitInvested), 2, RoundingMode.CEILING);
+                solved = beforeTax.max(withTax);
                 money(solved);
             }
             if (mode == Mode.CAPITAL) capital = solved;
@@ -66,18 +109,22 @@ public final class InvestmentCalculator {
         } else if (mode == Mode.TERM) {
             if (capital.compareTo(target) >= 0) {
                 BigDecimal amount = roundMoney(capital);
-                return new Result(new Plan(amount, amount), BigDecimal.ZERO, capital, 0,
+                return new Result(new Plan(amount, amount), BigDecimal.ZERO, capital, taxRate, BigDecimal.ZERO, 0,
                         "Цель уже достигнута начальным капиталом. Дополнительное время не требуется.", List.of());
             }
             BigDecimal nominal = capital;
+            BigDecimal invested = capital;
             BigDecimal inflation = BigDecimal.ONE;
             BigDecimal monthly = factor(returnRate);
             BigDecimal monthlyInflation = factor(inflationRate);
             boolean found = false;
             for (int month = 1; month <= MAX_MONTHS; month++) {
-                nominal = endBalance(nominal, monthly, depositForMonth(contribution, frequency, month));
+                BigDecimal deposit = depositForMonth(contribution, frequency, month);
+                nominal = endBalance(nominal, monthly, deposit);
+                invested = invested.add(deposit);
                 inflation = inflation.multiply(monthlyInflation, MC);
-                BigDecimal value = realGoal ? nominal.divide(inflation, MC) : nominal;
+                BigDecimal net = taxRate.net(nominal, invested);
+                BigDecimal value = realGoal ? net.divide(inflation, MC) : net;
                 if (value.compareTo(target) >= 0) {
                     months = month;
                     solved = BigDecimal.valueOf(month);
@@ -88,18 +135,18 @@ public final class InvestmentCalculator {
             if (!found) throw unreachable("Цель не достигается ни в одном месяце в пределах 1200 месяцев при заданных ставках и пополнениях");
             note = "Первый месяц достижения цели (от 0 до 1200). При отрицательном реальном росте цель может позднее перестать выполняться.";
         } else if (mode == Mode.RETURN) {
-            if (value(capital, contribution, months, MAX_RATE, inflationRate, frequency, realGoal).compareTo(target) < 0)
+            if (value(capital, contribution, months, MAX_RATE, inflationRate, frequency, realGoal, taxRate).compareTo(target) < 0)
                 throw unreachable("Даже доходность 1000% годовых не достигает цели. Проверьте капитал, пополнения и срок");
             long low = MIN_RATE.movePointRight(RETURN_SCALE).longValueExact();
             long high = MAX_RATE.movePointRight(RETURN_SCALE).longValueExact();
-            if (value(capital, contribution, months, MIN_RATE, inflationRate, frequency, realGoal).compareTo(target) >= 0) {
+            if (value(capital, contribution, months, MIN_RATE, inflationRate, frequency, realGoal, taxRate).compareTo(target) >= 0) {
                 high = low;
                 note = "Цель достигается уже на нижней границе поддерживаемой доходности −100% годовых.";
             } else {
                 while (high - low > 1) {
                     long middle = low + (high - low) / 2;
                     BigDecimal rate = BigDecimal.valueOf(middle, RETURN_SCALE);
-                    if (value(capital, contribution, months, rate, inflationRate, frequency, realGoal).compareTo(target) >= 0) {
+                    if (value(capital, contribution, months, rate, inflationRate, frequency, realGoal, taxRate).compareTo(target) >= 0) {
                         high = middle;
                     } else {
                         low = middle;
@@ -113,12 +160,16 @@ public final class InvestmentCalculator {
         List<Year> years = projection(capital, contribution, months, returnRate, frequency);
         BigDecimal nominal = years.getLast().total().closing();
         BigDecimal invested = capital.add(contribution.multiply(BigDecimal.valueOf(months / frequency)));
-        return new Result(plan(nominal, inflationRate, months), solved, invested, months, note, years);
+        BigDecimal tax = taxRate.tax(nominal, invested);
+        return new Result(plan(nominal.subtract(tax), inflationRate, months), solved, invested,
+                taxRate, roundMoney(tax), months, note, years);
     }
 
     private BigDecimal value(BigDecimal capital, BigDecimal contribution, int months, BigDecimal rate,
-                             BigDecimal inflation, int frequency, boolean realGoal) {
+                             BigDecimal inflation, int frequency, boolean realGoal, TaxRate taxRate) {
         BigDecimal amount = future(capital, contribution, months, rate, frequency);
+        BigDecimal invested = capital.add(contribution.multiply(BigDecimal.valueOf(months / frequency)));
+        amount = taxRate.net(amount, invested);
         return realGoal ? amount.divide(factor(inflation).pow(months, MC), MC) : amount;
     }
 
@@ -208,14 +259,19 @@ public final class InvestmentCalculator {
         private final Plan plan;
         private final BigDecimal solved;
         private final BigDecimal invested;
+        private final TaxRate taxRate;
+        private final BigDecimal tax;
         private final int months;
         private final String note;
         private final List<Year> years;
 
-        private Result(Plan plan, BigDecimal solved, BigDecimal invested, int months, String note, List<Year> years) {
+        private Result(Plan plan, BigDecimal solved, BigDecimal invested, TaxRate taxRate, BigDecimal tax,
+                       int months, String note, List<Year> years) {
             this.plan = plan;
             this.solved = solved;
             this.invested = invested;
+            this.taxRate = taxRate;
+            this.tax = tax;
             this.months = months;
             this.note = note;
             this.years = years;
@@ -223,6 +279,8 @@ public final class InvestmentCalculator {
         public Plan getPlan() { return plan; }
         public BigDecimal getSolved() { return solved; }
         public BigDecimal getInvested() { return invested; }
+        public TaxRate getTaxRate() { return taxRate; }
+        public BigDecimal getTax() { return tax; }
         public int getMonths() { return months; }
         public String getNote() { return note; }
         public List<Year> getYears() { return years; }

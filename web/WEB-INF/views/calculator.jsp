@@ -2,6 +2,7 @@
 <%@ include file="fragments/header.jspf" %>
 <c:set var="selectedMode" value="${param.mode == null ? 'FUTURE' : param.mode}" />
 <c:set var="selectedFrequency" value="${param.frequency == null ? '1' : param.frequency}" />
+<c:set var="taxEnabled" value="${param.taxEnabled == 'on'}" />
 <section class="page-heading">
     <p class="eyebrow">Планирование инвестиций</p>
     <h1>Рассчитайте путь к финансовой цели</h1>
@@ -52,6 +53,18 @@
                     <option value="real" ${param.basis == 'real' ? 'selected' : ''}>Покупательная способность сегодня</option>
                 </select>
             </label>
+            <label class="calculator-tax-toggle">
+                <input type="checkbox" name="taxEnabled" ${taxEnabled ? 'checked' : ''} aria-controls="calculator-tax-rate">
+                Учитывать налог
+            </label>
+            <label id="calculator-tax-rate">Ставка налога
+                <select name="taxRate" required>
+                    <c:forEach items="${taxRates}" var="taxRate">
+                        <option value="${taxRate.name()}" ${param.taxRate == taxRate.name() ? 'selected' : ''}>${taxRate.percent}%</option>
+                    </c:forEach>
+                </select>
+            </label>
+            <p class="hint full-width" data-tax-hint>В этой модели налог удерживается в конце срока с положительного дохода сверх собственных вложений.</p>
             <div class="full-width"><button type="submit">Рассчитать</button></div>
         </form>
         <p class="hint">Проценты и инфляция начисляются ежемесячно по ставке «годовая / 12». Пополнения поступают в конце каждого 1-го, 3-го или 12-го месяца; неполный период не пополняется. Укажите сумму одного пополнения, а не месячный эквивалент.</p>
@@ -74,17 +87,21 @@
                     <p class="hint">Цель: <c:out value="${param.target}" /> ₽ — ${param.basis == 'real' ? 'в сегодняшних ценах' : 'номинальная сумма в будущем'}.</p>
                     <p class="hint"><c:out value="${result.note}" /></p>
                 </c:if>
-                <p class="hint">Будущая стоимость накоплений</p>
+                <p class="hint">Будущая стоимость накоплений${taxEnabled ? ' после налога' : ''}</p>
                 <p class="large-number"><fmt:formatNumber value="${result.plan.nominal}" minFractionDigits="2" maxFractionDigits="2" /> ₽</p>
                 <dl>
                     <dt>С учётом инфляции, в сегодняшних ценах</dt>
                     <dd><fmt:formatNumber value="${result.plan.real}" minFractionDigits="2" maxFractionDigits="2" /> ₽</dd>
                     <dt>Всего собственных вложений</dt>
                     <dd><fmt:formatNumber value="${result.invested}" minFractionDigits="2" maxFractionDigits="2" /> ₽</dd>
+                    <c:if test="${taxEnabled}">
+                        <dt>Расчётный налог (${result.taxRate.percent}%)</dt>
+                        <dd><fmt:formatNumber value="${result.tax}" minFractionDigits="2" maxFractionDigits="2" /> ₽</dd>
+                    </c:if>
                     <dt>Срок расчёта</dt>
                     <dd><c:out value="${result.months}" /> мес.</dd>
                 </dl>
-                <p class="hint">Расчёт предполагает постоянные ставки; налоги и комиссии не учитываются. Результаты не гарантируют инвестиционную доходность.</p>
+                <p class="hint">Расчёт предполагает постоянные ставки. Комиссии не учитываются. Результаты не гарантируют инвестиционную доходность.</p>
             </c:when>
             <c:otherwise><p class="empty-state">Выберите режим, укажите параметры и нажмите «Рассчитать».</p></c:otherwise>
         </c:choose>
@@ -93,7 +110,7 @@
 <c:if test="${not empty result.years}">
     <section class="card" aria-labelledby="projection-heading">
         <h2 id="projection-heading">Промежуточные расчёты</h2>
-        <p class="hint">Раскройте год, чтобы увидеть расчёт по месяцам. Суммы в рублях без поправки на инфляцию.</p>
+        <p class="hint">Раскройте год, чтобы увидеть расчёт по месяцам. Суммы в рублях без поправки на инфляцию${taxEnabled ? ', до удержания налога' : ''}.</p>
         <div class="table-scroll" role="region" aria-labelledby="projection-heading" tabindex="0">
             <table id="calculator-projection">
                 <thead>
