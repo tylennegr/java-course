@@ -81,11 +81,9 @@ CREATE TABLE IF NOT EXISTS positions (
 );
 
 CREATE TABLE IF NOT EXISTS quotes (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    asset_id BIGINT NOT NULL,
+    asset_id BIGINT PRIMARY KEY,
     quoted_at DATETIME NOT NULL,
     price DECIMAL(18, 4) NOT NULL,
     CONSTRAINT fk_quotes_asset FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE,
-    CONSTRAINT uq_quotes_asset_time UNIQUE (asset_id, quoted_at),
-    CONSTRAINT chk_quotes_price CHECK (price >= 0)
+    CONSTRAINT chk_quotes_price CHECK (price > 0)
 );

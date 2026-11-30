@@ -130,15 +130,20 @@ public final class PortfolioRepository {
 
     private void saveQuote(Connection connection, long assetId, LocalDateTime quotedAt, BigDecimal price)
             throws SQLException {
-        crud.update(connection, "INSERT INTO quotes(asset_id, quoted_at, price) VALUES (?, ?, ?) "
-                + "ON DUPLICATE KEY UPDATE price = VALUES(price)", assetId, quotedAt, price);
+        // Compare against the previous timestamp before assigning the new one.
+        String sql = """
+                INSERT INTO quotes(asset_id, quoted_at, price) VALUES (?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    price = IF(VALUES(quoted_at) > quoted_at, VALUES(price), price),
+                    quoted_at = GREATEST(quoted_at, VALUES(quoted_at))
+                """;
+        crud.update(connection, sql, assetId, quotedAt, price);
     }
 
     public List<PositionData> getPositions(long userId) throws SQLException {
         String sql = "SELECT p.asset_id, a.ticker, p.quantity, p.purchase_cost, q.price, q.quoted_at "
                 + "FROM positions p JOIN assets a ON a.id = p.asset_id "
-                + "LEFT JOIN quotes q ON q.id = (SELECT q2.id FROM quotes q2 "
-                + "WHERE q2.asset_id = p.asset_id AND q2.price > 0 ORDER BY q2.quoted_at DESC LIMIT 1) "
+                + "LEFT JOIN quotes q ON q.asset_id = p.asset_id AND q.price > 0 "
                 + "WHERE p.user_id = ? ORDER BY a.ticker";
         try (Connection connection = database.connect()) {
             return crud.select(connection, sql, result -> {
