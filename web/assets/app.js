@@ -115,6 +115,37 @@ if (calculatorForm && calculatorMode) {
     updateTaxFields();
 }
 
+document.querySelectorAll('.calculator-help').forEach(help => {
+    const button = help.querySelector('button');
+    const reset = () => help.removeAttribute('data-dismissed');
+    const dismiss = () => {
+        help.removeAttribute('data-pinned');
+        help.setAttribute('data-dismissed', '');
+    };
+    help.addEventListener('pointerleave', reset);
+    button.addEventListener('blur', reset);
+    button.addEventListener('click', () => {
+        if (help.hasAttribute('data-pinned')) {
+            dismiss();
+        } else {
+            reset();
+            help.setAttribute('data-pinned', '');
+        }
+    });
+    document.addEventListener('click', event => {
+        if (!help.contains(event.target) &&
+                (help.hasAttribute('data-pinned') || button.matches(':focus-visible'))) {
+            dismiss();
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && (help.hasAttribute('data-pinned') ||
+                help.matches(':hover') || help.contains(document.activeElement))) {
+            dismiss();
+        }
+    });
+});
+
 document.querySelectorAll('#calculator-projection .projection-toggle').forEach(button => {
     const months = document.getElementById(button.getAttribute('aria-controls'));
     button.addEventListener('click', () => {

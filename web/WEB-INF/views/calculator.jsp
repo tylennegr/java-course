@@ -10,7 +10,17 @@
 </section>
 <div class="calculator-layout">
     <section class="card">
-        <h2>Параметры расчёта</h2>
+        <div class="calculator-card-heading">
+            <h2>Параметры расчёта</h2>
+            <div class="calculator-help">
+                <button type="button" class="calculator-help-button" aria-label="Пояснения к параметрам"
+                        aria-describedby="calculator-parameters-help">?</button>
+                <div id="calculator-parameters-help" class="calculator-tooltip" role="tooltip">
+                    <p>Проценты и инфляция начисляются ежемесячно по ставке «годовая / 12». Пополнения поступают в конце каждого 1-го, 3-го или 12-го месяца; неполный период не пополняется. Укажите сумму одного пополнения, а не месячный эквивалент.</p>
+                    <p><c:out value="${moneyFormat}" />. Срок — до 1200 месяцев, ставки — от −100 до 1000% годовых. Если цель уже достигнута начальным капиталом, необходимый срок — 0 месяцев. Отрицательная ставка уменьшает баланс ежемесячно по указанной формуле.</p>
+                </div>
+            </div>
+        </div>
         <form action="${pageContext.request.contextPath}/calculator" method="post" class="form-grid" id="investment-calculator">
             <input type="hidden" name="csrf" value="${csrf}">
             <label class="full-width">Что рассчитать
@@ -67,11 +77,20 @@
             <p class="hint full-width" data-tax-hint>В этой модели налог удерживается в конце срока с положительного дохода сверх собственных вложений.</p>
             <div class="full-width"><button type="submit">Рассчитать</button></div>
         </form>
-        <p class="hint">Проценты и инфляция начисляются ежемесячно по ставке «годовая / 12». Пополнения поступают в конце каждого 1-го, 3-го или 12-го месяца; неполный период не пополняется. Укажите сумму одного пополнения, а не месячный эквивалент.</p>
-        <p class="hint"><c:out value="${moneyFormat}" />. Срок — до 1200 месяцев, ставки — от −100 до 1000% годовых. Если цель уже достигнута начальным капиталом, необходимый срок — 0 месяцев. Отрицательная ставка уменьшает баланс ежемесячно по указанной формуле.</p>
     </section>
     <section class="card results" aria-live="polite">
-        <h2>Результат расчёта</h2>
+        <div class="calculator-card-heading">
+            <h2>Результат расчёта</h2>
+            <c:if test="${not empty result}">
+                <div class="calculator-help">
+                    <button type="button" class="calculator-help-button" aria-label="Пояснение к результату"
+                            aria-describedby="calculator-result-help">?</button>
+                    <div id="calculator-result-help" class="calculator-tooltip" role="tooltip">
+                        <p>Расчёт предполагает постоянные ставки. Комиссии не учитываются. Результаты не гарантируют инвестиционную доходность.</p>
+                    </div>
+                </div>
+            </c:if>
+        </div>
         <c:choose>
             <c:when test="${not empty result}">
                 <c:if test="${result.solved != null}">
@@ -101,7 +120,6 @@
                     <dt>Срок расчёта</dt>
                     <dd><c:out value="${result.months}" /> мес.</dd>
                 </dl>
-                <p class="hint">Расчёт предполагает постоянные ставки. Комиссии не учитываются. Результаты не гарантируют инвестиционную доходность.</p>
             </c:when>
             <c:otherwise><p class="empty-state">Выберите режим, укажите параметры и нажмите «Рассчитать».</p></c:otherwise>
         </c:choose>
