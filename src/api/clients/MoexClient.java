@@ -3,6 +3,9 @@ package api.clients;
 import api.ApiClient;
 import model.Asset;
 import model.MarketQuote;
+import model.MoexCatalog;
+import model.MoexInstrument;
+import model.MoexResult;
 import utils.parsers.MoexXmlParser;
 import java.io.IOException;
 import java.net.URI;
@@ -23,7 +26,7 @@ public final class MoexClient extends ApiClient {
     private static final String STOCK_MARKETS = "https://iss.moex.com/iss/engines/stock/markets/";
     private static final Duration CATALOG_TTL = Duration.ofMinutes(15);
     private final MoexXmlParser parser = new MoexXmlParser();
-    private final Map<Board, Catalog> catalogs = new ConcurrentHashMap<>();
+    private final Map<Board, MoexCatalog> catalogs = new ConcurrentHashMap<>();
 
     public enum Board {
         TQBR("shares", "Акции, депозитарные расписки и фонды"),
@@ -41,17 +44,10 @@ public final class MoexClient extends ApiClient {
         public String getLabel() { return label; }
     }
 
-    public record Instrument(String ticker, String name, String shortName, String isin, String type) {}
-
-    private record Catalog(List<Instrument> instruments, Instant expires) {}
-
-    public record Result(Map<Long, MarketQuote> quotes, List<String> messages) {
-    }
-
-    public List<Instrument> instruments(Board board) throws IOException, InterruptedException {
-        Catalog cached = catalogs.get(board);
-        if (cached != null && cached.expires().isAfter(Instant.now())) {
-            return cached.instruments();
+    public List<MoexInstrument> instruments(Board board) throws IOException, InterruptedException {
+        MoexCatalog cached = catalogs.get(board);
+        if (cached != null && cached.getExpires().isAfter(Instant.now())) {
+            return cached.getInstruments();
         }
         URI url = URI.create(STOCK_MARKETS + board.market + "/boards/" + board.name()
                 + "/securities.xml?iss.meta=off&iss.only=securities"
@@ -60,14 +56,14 @@ public final class MoexClient extends ApiClient {
         if (response.statusCode() != 200) {
             throw new IOException("MOEX ISS returned HTTP " + response.statusCode());
         }
-        List<Instrument> instruments = parser.parseInstruments(response.body(), board);
-        catalogs.put(board, new Catalog(instruments, Instant.now().plus(CATALOG_TTL)));
+        List<MoexInstrument> instruments = parser.parseInstruments(response.body(), board);
+        catalogs.put(board, new MoexCatalog(instruments, Instant.now().plus(CATALOG_TTL)));
         return instruments;
     }
 
-    public Result fetch(List<Asset> assets) {
+    public MoexResult fetch(List<Asset> assets) {
         var groups = assets.stream().collect(Collectors.groupingBy(asset -> market(asset) + "/" + asset.getBoard()));
-        List<CompletableFuture<Result>> requests = new ArrayList<>();
+        List<CompletableFuture<MoexResult>> requests = new ArrayList<>();
         for (List<Asset> group : groups.values()) {
             for (int start = 0; start < group.size(); start += 10) {
                 List<Asset> batch = List.copyOf(group.subList(start, Math.min(start + 10, group.size())));
@@ -86,12 +82,12 @@ public final class MoexClient extends ApiClient {
         }
         Map<Long, MarketQuote> quotes = new HashMap<>();
         List<String> messages = new ArrayList<>();
-        for (CompletableFuture<Result> request : requests) {
-            Result result = request.join();
-            quotes.putAll(result.quotes());
-            messages.addAll(result.messages());
+        for (CompletableFuture<MoexResult> request : requests) {
+            MoexResult result = request.join();
+            quotes.putAll(result.getQuotes());
+            messages.addAll(result.getMessages());
         }
-        return new Result(quotes, messages);
+        return new MoexResult(quotes, messages);
     }
 
     private URI url(List<Asset> batch) {
@@ -112,8 +108,8 @@ public final class MoexClient extends ApiClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
-    private Result unavailable(List<Asset> assets) {
-        return new Result(Map.of(), assets.stream().map(asset -> label(asset)
+    private MoexResult unavailable(List<Asset> assets) {
+        return new MoexResult(Map.of(), assets.stream().map(asset -> label(asset)
                 + ": не удалось получить котировку MOEX.").toList());
     }
 

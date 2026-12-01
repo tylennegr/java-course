@@ -1,8 +1,8 @@
 package utils.parsers;
 
 import api.clients.MoexClient.Board;
-import api.clients.MoexClient.Instrument;
-import api.clients.MoexClient.Result;
+import model.MoexInstrument;
+import model.MoexResult;
 import model.Asset;
 import model.MarketQuote;
 import org.w3c.dom.Document;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class MoexXmlParser {
-    public List<Instrument> parseInstruments(String xml, Board board) throws IOException {
+    public List<MoexInstrument> parseInstruments(String xml, Board board) throws IOException {
         Document document;
         try {
             document = readDocument(xml);
@@ -35,7 +35,7 @@ public final class MoexXmlParser {
         if (securities == null || !"securities".equals(securities.getAttribute("id"))) {
             throw new IOException("MOEX ISS catalog is missing the securities table");
         }
-        List<Instrument> instruments = new ArrayList<>();
+        List<MoexInstrument> instruments = new ArrayList<>();
         var rows = securities.getElementsByTagName("row");
         for (int index = 0; index < rows.getLength(); index++) {
             Element row = (Element) rows.item(index);
@@ -48,7 +48,7 @@ public final class MoexXmlParser {
             String shortName = row.getAttribute("SHORTNAME");
             String name = row.getAttribute("SECNAME");
             if (type != null && board.name().equals(row.getAttribute("BOARDID")) && !ticker.isBlank()) {
-                instruments.add(new Instrument(ticker, name.isBlank() ? shortName : name, shortName,
+                instruments.add(new MoexInstrument(ticker, name.isBlank() ? shortName : name, shortName,
                         row.getAttribute("ISIN"), type));
             }
         }
@@ -64,7 +64,7 @@ public final class MoexXmlParser {
         return factory.newDocumentBuilder().parse(new InputSource(new StringReader(xml)));
     }
 
-    public Result parseQuotes(String xml, List<Asset> assets) throws Exception {
+    public MoexResult parseQuotes(String xml, List<Asset> assets) throws Exception {
         var document = readDocument(xml);
         Map<String, Element> securities = new HashMap<>();
         Map<String, Element> marketdata = new HashMap<>();
@@ -127,7 +127,7 @@ public final class MoexXmlParser {
                 messages.add(label(asset) + ": MOEX не вернула подходящую рублёвую котировку.");
             }
         }
-        return new Result(quotes, messages);
+        return new MoexResult(quotes, messages);
     }
 
     private BigDecimal positive(String value) {

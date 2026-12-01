@@ -21,8 +21,8 @@ public final class StatisticsController {
         request.setAttribute("from", period.getFrom());
         request.setAttribute("to", period.getTo());
         request.setAttribute("report", report);
-        request.setAttribute("totals", report.totals());
-        request.setAttribute("balance", report.totals().balance());
+        request.setAttribute("totals", report.getTotals());
+        request.setAttribute("balance", report.getTotals().balance());
         views.render(request, response, "statistics");
     }
 }

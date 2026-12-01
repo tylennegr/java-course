@@ -1,6 +1,8 @@
 package service;
 
 import model.Plan;
+import model.InvestmentPeriod;
+import model.InvestmentYear;
 import validation.MoneyAmounts;
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -157,8 +159,8 @@ public final class InvestmentCalculator {
             returnRate = BigDecimal.valueOf(high, RETURN_SCALE);
             solved = returnRate;
         }
-        List<Year> years = projection(capital, contribution, months, returnRate, frequency);
-        BigDecimal nominal = years.getLast().total().closing();
+        List<InvestmentYear> years = projection(capital, contribution, months, returnRate, frequency);
+        BigDecimal nominal = years.getLast().getTotal().getClosing();
         BigDecimal invested = capital.add(contribution.multiply(BigDecimal.valueOf(months / frequency)));
         BigDecimal tax = taxRate.tax(nominal, invested);
         return new Result(plan(nominal.subtract(tax), inflationRate, months), solved, invested,
@@ -182,24 +184,24 @@ public final class InvestmentCalculator {
         return amount;
     }
 
-    private List<Year> projection(BigDecimal capital, BigDecimal contribution, int months, BigDecimal rate,
+    private List<InvestmentYear> projection(BigDecimal capital, BigDecimal contribution, int months, BigDecimal rate,
                                   int frequency) {
-        List<Year> years = new ArrayList<>();
+        List<InvestmentYear> years = new ArrayList<>();
         BigDecimal balance = capital;
         BigDecimal monthly = factor(rate);
         for (int firstMonth = 1; firstMonth <= months; firstMonth += MONTHS_PER_YEAR) {
             int lastMonth = Math.min(months, firstMonth + MONTHS_PER_YEAR - 1);
-            List<Period> yearMonths = new ArrayList<>(lastMonth - firstMonth + 1);
+            List<InvestmentPeriod> yearMonths = new ArrayList<>(lastMonth - firstMonth + 1);
             BigDecimal yearOpening = balance;
             BigDecimal yearDeposited = BigDecimal.ZERO;
             for (int month = firstMonth; month <= lastMonth; month++) {
                 BigDecimal deposit = depositForMonth(contribution, frequency, month);
                 BigDecimal closing = endBalance(balance, monthly, deposit);
-                yearMonths.add(new Period(balance, deposit, closing));
+                yearMonths.add(new InvestmentPeriod(balance, deposit, closing));
                 yearDeposited = yearDeposited.add(deposit);
                 balance = closing;
             }
-            years.add(new Year(new Period(yearOpening, yearDeposited, balance), List.copyOf(yearMonths)));
+            years.add(new InvestmentYear(new InvestmentPeriod(yearOpening, yearDeposited, balance), List.copyOf(yearMonths)));
         }
         return List.copyOf(years);
     }
@@ -246,15 +248,6 @@ public final class InvestmentCalculator {
         return new IllegalArgumentException("Цель недостижима в заданных условиях: " + reason + ".");
     }
 
-    public record Period(BigDecimal opening, BigDecimal deposited, BigDecimal closing) {
-        public List<BigDecimal> roundedAmounts() {
-            BigDecimal income = closing.subtract(opening).subtract(deposited);
-            return List.of(roundMoney(opening), roundMoney(deposited), roundMoney(income), roundMoney(closing));
-        }
-    }
-
-    public record Year(Period total, List<Period> months) {}
-
     public static final class Result {
         private final Plan plan;
         private final BigDecimal solved;
@@ -263,10 +256,10 @@ public final class InvestmentCalculator {
         private final BigDecimal tax;
         private final int months;
         private final String note;
-        private final List<Year> years;
+        private final List<InvestmentYear> years;
 
         private Result(Plan plan, BigDecimal solved, BigDecimal invested, TaxRate taxRate, BigDecimal tax,
-                       int months, String note, List<Year> years) {
+                       int months, String note, List<InvestmentYear> years) {
             this.plan = plan;
             this.solved = solved;
             this.invested = invested;
@@ -283,6 +276,6 @@ public final class InvestmentCalculator {
         public BigDecimal getTax() { return tax; }
         public int getMonths() { return months; }
         public String getNote() { return note; }
-        public List<Year> getYears() { return years; }
+        public List<InvestmentYear> getYears() { return years; }
     }
 }

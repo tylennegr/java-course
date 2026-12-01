@@ -146,16 +146,16 @@
                             <th scope="row">
                                 <button type="button" class="projection-toggle" aria-expanded="false" aria-controls="projection-months-${yearStatus.count}">Год ${yearStatus.count}</button>
                             </th>
-                            <c:forEach items="${year.total().roundedAmounts()}" var="amount">
+                            <c:forEach items="${year.total.roundedAmounts}" var="amount">
                                 <td class="money"><fmt:formatNumber value="${amount}" minFractionDigits="2" maxFractionDigits="2" /></td>
                             </c:forEach>
                         </tr>
                     </tbody>
                     <tbody id="projection-months-${yearStatus.count}" hidden>
-                        <c:forEach items="${year.months()}" var="month" varStatus="monthStatus">
+                        <c:forEach items="${year.months}" var="month" varStatus="monthStatus">
                             <tr>
                                 <th scope="row">Месяц ${monthStatus.count}</th>
-                                <c:forEach items="${month.roundedAmounts()}" var="amount">
+                                <c:forEach items="${month.roundedAmounts}" var="amount">
                                     <td class="money"><fmt:formatNumber value="${amount}" minFractionDigits="2" maxFractionDigits="2" /></td>
                                 </c:forEach>
                             </tr>

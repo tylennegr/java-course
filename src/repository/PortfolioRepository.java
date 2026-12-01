@@ -30,7 +30,7 @@ public final class PortfolioRepository {
                         asset.getTicker(), asset.getBoard(), asset.getName(), asset.getType());
             }
             if (quote != null) {
-                saveQuote(connection, assetId, quote.quotedAt(), quote.price());
+                saveQuote(connection, assetId, quote.getQuotedAt(), quote.getPrice());
             }
             addPosition(connection, userId, assetId, quantity, purchasePrice);
             return null;

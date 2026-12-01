@@ -2,6 +2,7 @@ package web.controller;
 
 import api.clients.MoexClient;
 import api.clients.MoexClient.Board;
+import model.MoexInstrument;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import service.PortfolioService;
@@ -69,10 +70,10 @@ public final class PortfolioController {
             if (ticker.isBlank()) throw new IllegalArgumentException("Выберите инструмент Московской биржи");
             var quantity = parameters.decimal(request, "quantity", "Количество единиц актива");
             var price = parameters.decimal(request, "averagePrice", "Средняя цена покупки");
-            var instrument = moex.instruments(board).stream().filter(item -> item.ticker().equals(ticker))
+            var instrument = moex.instruments(board).stream().filter(item -> item.getTicker().equals(ticker))
                     .findFirst().orElseThrow(() -> new IllegalArgumentException("Инструмент не найден в выбранном режиме MOEX"));
-            portfolio.addPositionWithAsset(sessions.userId(request), instrument.ticker(), board.name(),
-                    instrument.name(), instrument.type(), quantity, price);
+            portfolio.addPositionWithAsset(sessions.userId(request), instrument.getTicker(), board.name(),
+                    instrument.getName(), instrument.getType(), quantity, price);
             views.redirect(request, response, "/portfolio?saved=position");
         } catch (IllegalArgumentException exception) {
             formError(request, response, exception.getMessage());
@@ -84,7 +85,7 @@ public final class PortfolioController {
     }
 
     public void instruments(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        List<MoexClient.Instrument> instruments;
+        List<MoexInstrument> instruments;
         try {
             instruments = moex.instruments(board(request));
         } catch (IOException exception) {
@@ -97,10 +98,10 @@ public final class PortfolioController {
         xml.writeStartElement("instruments");
         for (var instrument : instruments) {
             xml.writeEmptyElement("instrument");
-            xml.writeAttribute("ticker", instrument.ticker());
-            xml.writeAttribute("name", instrument.name());
-            xml.writeAttribute("shortName", instrument.shortName());
-            xml.writeAttribute("isin", instrument.isin());
+            xml.writeAttribute("ticker", instrument.getTicker());
+            xml.writeAttribute("name", instrument.getName());
+            xml.writeAttribute("shortName", instrument.getShortName());
+            xml.writeAttribute("isin", instrument.getIsin());
         }
         xml.writeEndElement();
         xml.writeEndDocument();
