@@ -61,7 +61,7 @@ public final class MoexClient extends ApiClient {
         return instruments;
     }
 
-    public MoexResult fetch(List<Asset> assets) {
+    public MoexResult fetchQuotes(List<Asset> assets) {
         var groups = assets.stream().collect(Collectors.groupingBy(asset -> market(asset) + "/" + asset.getBoard()));
         List<CompletableFuture<MoexResult>> requests = new ArrayList<>();
         for (List<Asset> group : groups.values()) {

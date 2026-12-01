@@ -18,7 +18,7 @@ public final class QuoteService {
         if (repository.hasQuote(asset)) {
             return null;
         }
-        var quote = moex.fetch(List.of(asset)).getQuotes().get(asset.getId());
+        var quote = moex.fetchQuotes(List.of(asset)).getQuotes().get(asset.getId());
         if (quote == null) {
             throw new IllegalArgumentException("Для добавления " + asset.getTicker() + " нужна доступная рублёвая котировка MOEX");
         }
@@ -26,7 +26,7 @@ public final class QuoteService {
     }
 
     public QuoteRefresh refresh(long userId) throws SQLException {
-        var result = moex.fetch(repository.getAssets(userId));
+        var result = moex.fetchQuotes(repository.getAssets(userId));
         for (var entry : result.getQuotes().entrySet()) {
             repository.saveQuote(entry.getKey(), entry.getValue().getQuotedAt(), entry.getValue().getPrice());
         }
