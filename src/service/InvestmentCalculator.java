@@ -1,4 +1,4 @@
-package investments;
+package service;
 
 import model.Plan;
 import validation.MoneyAmounts;

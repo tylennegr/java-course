@@ -1,7 +1,7 @@
 package web.controller;
 
-import investments.MoexClient;
-import investments.MoexClient.Board;
+import api.clients.MoexClient;
+import api.clients.MoexClient.Board;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import service.PortfolioService;
@@ -31,7 +31,7 @@ public final class PortfolioController {
     public void show(HttpServletRequest request, HttpServletResponse response) throws Exception {
         long userId = sessions.userId(request);
         if ("GET".equals(request.getMethod())) {
-            refreshQuotes(request, userId);
+            refreshUserQuotes(request, userId);
         }
         var assets = portfolio.getAvailableAssets();
         var positions = portfolio.getPositions(userId);
@@ -51,11 +51,11 @@ public final class PortfolioController {
     }
 
     public void refreshQuotes(HttpServletRequest request, HttpServletResponse response) throws Exception {
-        refreshQuotes(request, sessions.userId(request));
+        refreshUserQuotes(request, sessions.userId(request));
         show(request, response);
     }
 
-    private void refreshQuotes(HttpServletRequest request, long userId) throws SQLException {
+    private void refreshUserQuotes(HttpServletRequest request, long userId) throws SQLException {
         var refresh = quotes.refresh(userId);
         request.setAttribute("quoteRefresh", refresh);
         request.setAttribute("quoteRefreshTime", refresh.getCheckedAt().format(QUOTE_REFRESH_TIME));

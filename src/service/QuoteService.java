@@ -1,6 +1,6 @@
 package service;
 
-import investments.MoexClient;
+import api.clients.MoexClient;
 import model.Asset;
 import model.MarketQuote;
 import model.QuoteRefresh;

@@ -1,6 +1,6 @@
 package web.controller;
 
-import investments.InvestmentCalculator;
+import service.InvestmentCalculator;
 import validation.MoneyAmounts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
