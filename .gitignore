@@ -2,6 +2,11 @@
 *.iml
 /target/
 /out/
+*.class
+*.jar
+*.war
+*.sh
+*.bash
 /.env
 /.env.*
 !/.env.example
